@@ -1,0 +1,1885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ice Lantern Curling · 冰灯冰壶</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+ background:radial-gradient(120% 90% at 50% 0%,#7a1622 0%,#2a1a4a 48%,#0a1e3c 100%);
+ color:#fff7e8;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px 10px 22px}
+h1{margin:0;font-size:30px;letter-spacing:4px;text-shadow:0 0 18px rgba(255,170,40,.75),0 2px 10px rgba(0,0,0,.5)}
+.sub{opacity:.88;font-size:13px;margin:3px 0 10px;text-align:center}
+#board{border-collapse:collapse;background:rgba(20,10,40,.55);border:1px solid rgba(255,209,102,.45);
+ border-radius:12px;overflow:hidden;margin-bottom:8px;font-size:14px;min-width:320px}
+#board th,#board td{padding:5px 13px;text-align:center;border-bottom:1px solid rgba(255,255,255,.14)}
+#board th{background:rgba(214,69,80,.35);font-weight:600}
+#board td.total{font-weight:800;font-size:16px;color:#ffd166}
+#board .who{text-align:left;font-weight:700;white-space:nowrap}
+.dotR{color:#ff5a66}.dotY{color:#ffc61a}
+#hud{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;max-width:620px}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,209,102,.4);padding:6px 12px;border-radius:999px;font-size:13px}
+.pill.hot{background:#d64550;border-color:#ffb3ba;font-weight:700}
+.pill.ice{background:rgba(64,160,255,.28);border-color:#9fd8ff;font-weight:700}
+#ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:13.5px;max-width:620px;margin-bottom:9px}
+button.act{background:linear-gradient(180deg,#ffd166,#ffb703);border:0;padding:9px 17px;border-radius:999px;font-weight:800;cursor:pointer;font-size:14px;color:#4a2f00;box-shadow:0 4px 14px rgba(255,183,3,.35)}
+button.act:active{transform:scale(.96)}
+button.act.alt{background:rgba(255,255,255,.14);color:#fff7e8;border:1px solid rgba(255,209,102,.55);box-shadow:none}
+select{padding:8px 10px;border-radius:999px;border:1px solid rgba(255,209,102,.5);
+ background:rgba(255,255,255,.14);color:#fff7e8;font-size:14px;font-weight:600}
+select option{color:#123}
+input[type=range]{width:130px;accent-color:#ffb703}
+#wrap{position:relative;width:min(96vw,440px)}
+canvas{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 2px rgba(255,209,102,.35);
+ touch-action:none;background:#dceefb;cursor:crosshair}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ background:rgba(10,8,36,.38);border-radius:18px;padding:16px;z-index:6}
+#overlay.hidden{display:none}
+#overlay.bottom{align-items:flex-end;background:linear-gradient(transparent 38%,rgba(10,8,36,.55))}
+.card{background:linear-gradient(165deg,rgba(122,22,34,.94),rgba(20,16,64,.94));border:1.5px solid rgba(255,209,102,.65);border-radius:16px;
+ padding:18px 20px;text-align:center;max-width:372px;box-shadow:0 14px 40px rgba(0,0,0,.55);
+ animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.card h2{margin:0 0 8px;font-size:24px;letter-spacing:2px}
+.card p{margin:6px 0;font-size:14px;line-height:1.65;opacity:.95}
+.card .row{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:11px}
+.big{font-size:36px;font-weight:800;color:#ffd166;margin:4px 0}
+.tprog{font-size:15px;letter-spacing:2px;color:#ffd166}
+/* 战术卡 / 队长气泡 / 解说字幕：截图里看得见的卖点 */
+#tactic{position:absolute;left:9px;top:9px;width:196px;z-index:5;pointer-events:none;
+ background:rgba(10,26,54,.88);border:1.5px solid #ffd166;border-radius:13px;padding:9px 11px;
+ font-size:12.5px;line-height:1.5;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+#tactic.hidden{display:none}
+#tactic b{color:#ffd166;font-size:14px}
+#tactic button{pointer-events:auto;margin-top:6px;background:#ffb703;border:0;border-radius:999px;
+ padding:6px 13px;font-weight:800;font-size:12.5px;color:#4a2f00;cursor:pointer}
+#captain{position:absolute;right:9px;top:9px;max-width:172px;z-index:5;pointer-events:none;
+ background:#fff7e8;color:#5b1a1a;border-radius:14px;padding:8px 11px;font-size:13.5px;font-weight:700;
+ box-shadow:0 8px 22px rgba(0,0,0,.4);opacity:0;transition:opacity .18s}
+#captain.show{opacity:1}
+#captain:after{content:'';position:absolute;right:26px;bottom:-7px;border:8px solid transparent;border-top-color:#fff7e8;border-bottom:0}
+#commentary{position:absolute;left:9px;right:9px;bottom:9px;z-index:5;pointer-events:none;
+ background:linear-gradient(90deg,rgba(214,69,80,.92),rgba(20,16,64,.9));border-left:5px solid #ffd166;
+ border-radius:9px;padding:8px 12px;font-size:14.5px;font-weight:700;opacity:0;transition:opacity .2s}
+#commentary.show{opacity:1}
+#msg{min-height:25px;margin:10px 0 6px;font-size:16px;font-weight:600;text-align:center;max-width:540px}
+#sweepRow{width:min(96vw,440px);display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}
+#sweep{touch-action:none;user-select:none;-webkit-user-select:none;border:0;border-radius:14px;
+ padding:15px;font-size:17px;font-weight:800;letter-spacing:1px;cursor:pointer;color:#5b3a00;
+ background:linear-gradient(180deg,#ffd166,#ffb703);box-shadow:0 6px 18px rgba(255,183,3,.35);
+ transition:transform .06s,filter .15s}
+#sweep:active{transform:scale(.975)}
+#sweep.off{filter:grayscale(.85) brightness(.75);box-shadow:none;cursor:default}
+#sweep.on{filter:brightness(1.18)}
+#stamWrap{height:10px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden}
+#stam{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#37d67a,#a3e635);transition:width .08s linear}
+#stam.low{background:linear-gradient(90deg,#e63946,#ff8a5c)}
+.help{opacity:.78;font-size:12.5px;max-width:560px;text-align:center;line-height:1.75;margin-top:8px}
+.help b{color:#ffd166}
+#langBtn{border:2px solid #ffd166;font-weight:800;min-width:74px}
+body.en h1{letter-spacing:1px;font-size:27px;text-align:center}
+body.en .card h2{letter-spacing:.5px;font-size:22px}
+body.en #tactic{width:212px;font-size:12px}
+body.en #captain{max-width:196px;font-size:13px}
+body.en #commentary{font-size:13.5px}
+body.en .pill{font-size:12.5px}
+body.en #board th,body.en #board td{padding:5px 9px}
+body.en #sweep{font-size:15.5px;letter-spacing:0}
+body.en #msg{font-size:15px}
+#skillRow{width:min(96vw,440px);display:flex;gap:9px;margin:0 0 8px}
+button.skill{flex:1;border:1.5px solid rgba(255,209,102,.65);border-radius:13px;padding:10px 6px;
+ font-size:14.5px;font-weight:800;cursor:pointer;color:#fff7e8;
+ background:linear-gradient(180deg,rgba(214,69,80,.9),rgba(122,22,34,.92));box-shadow:0 5px 16px rgba(214,69,80,.35)}
+button.skill.alt{background:linear-gradient(180deg,rgba(47,111,180,.92),rgba(20,50,110,.94));box-shadow:0 5px 16px rgba(47,111,180,.35)}
+button.skill:disabled{filter:grayscale(.85) brightness(.72);box-shadow:none;cursor:default}
+button.skill.armed{outline:3px solid #ffd166;filter:brightness(1.15)}
+#sweepBtns{display:flex;gap:8px}
+#sweepBtns button{flex:1;white-space:pre-line;line-height:1.25;touch-action:none;user-select:none;-webkit-user-select:none;border:0;border-radius:14px;
+ padding:15px 4px;font-size:15.5px;font-weight:800;cursor:pointer;color:#5b3a00;
+ background:linear-gradient(180deg,#ffd166,#ffb703);box-shadow:0 6px 18px rgba(255,183,3,.35)}
+#sweepBtns button.off{filter:grayscale(.85) brightness(.75);box-shadow:none}
+#sweepBtns button.on{filter:brightness(1.25);outline:3px solid #d64550}
+#sweep{flex:1.25!important}
+#callWrap{position:absolute;left:14px;right:14px;bottom:52px;z-index:7;display:none;
+ background:rgba(10,26,54,.92);border:2px solid #ffd166;border-radius:14px;padding:9px 12px;text-align:center}
+#callWrap.show{display:block}
+#callBar{position:relative;height:18px;background:linear-gradient(90deg,#3d82c4,#9fd8ff,#3d82c4);border-radius:99px;overflow:hidden;margin:6px 0}
+#callZone{position:absolute;left:41%;width:18%;top:0;bottom:0;background:#37d67a;box-shadow:0 0 12px #37d67a}
+#callNeedle{position:absolute;top:-2px;width:6px;height:22px;background:#d64550;border-radius:3px;left:50%}
+#callBtn{border:0;border-radius:999px;padding:10px 26px;font-size:17px;font-weight:900;cursor:pointer;
+ background:linear-gradient(180deg,#ff8a93,#d64550);color:#fff;box-shadow:0 6px 18px rgba(214,69,80,.5)}
+#callLab{font-weight:800;color:#ffd166;font-size:14px}
+.pill.items{background:rgba(255,209,102,.25);border-color:#ffd166;font-weight:700}
+.pill.event{background:rgba(159,216,255,.25);border-color:#9fd8ff;font-weight:700}
+.itemLegend{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:8px 0 2px}
+.itemLegend span{background:rgba(255,255,255,.12);border:1px solid rgba(255,209,102,.5);
+ border-radius:999px;padding:3px 8px;font-size:11.5px;font-weight:700}
+.pill.morale{background:rgba(255,140,40,.28);border-color:#ffb066;font-weight:700}
+.pill.intent{background:rgba(55,214,122,.22);border-color:#7be8ae;font-weight:700}
+.roster{display:flex;gap:7px;justify-content:center;margin:9px 0 3px}
+.member{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,209,102,.45);border-radius:11px;padding:7px 4px 8px;min-width:0}
+.member .ava{font-size:23px;line-height:1.15}
+.member .nm{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden}
+.member .rl{font-size:10.5px;opacity:.85}
+.bar{height:5px;background:rgba(255,255,255,.18);border-radius:99px;margin:4px 5px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#ff8a3c);border-radius:99px}
+.member .at{font-size:9.5px;opacity:.9;margin-top:2px}
+</style>
+</head>
+<body>
+<h1 id="titleH1">🏮 Ice Lantern Curling</h1>
+<div class="sub" id="subLine">冰灯冰壶 · Ice Festival Championship · 3 ends · 6 stones each · <span class="dotR">●</span> You vs <span class="dotY">●</span> Opponent · 🔨 = hammer</div>
+
+<table id="board">
+ <tr><th></th><th id="thE0">End 1</th><th id="thE1">End 2</th><th id="thE2">End 3</th><th id="thTotal">Total</th></tr>
+ <tr><td class="who" id="nameYou"><span class="dotR">●</span> You</td><td id="e0y">–</td><td id="e1y">–</td><td id="e2y">–</td><td class="total" id="totY">0</td></tr>
+ <tr><td class="who" id="nameAi"><span class="dotY">●</span> Opponent</td><td id="e0a">–</td><td id="e1a">–</td><td id="e2a">–</td><td class="total" id="totA">0</td></tr>
+</table>
+
+<div id="hud">
+ <span class="pill hot" id="turn">Ready</span>
+ <span class="pill" id="left">Stones left: You ●●●●●● · Opponent ●●●●●●</span>
+ <span class="pill ice" id="icePill">🧊 Ice: to be announced</span>
+ <span class="pill" id="tourneyPill">🏆 Tournament ○○○</span>
+ <span class="pill morale" id="moralePill">💪 Morale 50</span>
+ <span class="pill intent" id="intentPill" style="display:none"></span>
+ <span class="pill event" id="eventPill" style="display:none"></span>
+ <span class="pill items" id="itemPill">🎁 Items: —</span>
+</div>
+
+<div id="ctl">
+ <button class="act alt" id="langBtn">中文</button>
+ <label><span id="spinL">⟲ Curl</span> <input id="spin" type="range" min="-100" max="100" value="0"> <span id="spinR">Clockwise ⟳</span></label>
+ <label><span id="diffLab">Difficulty</span>
+  <select id="diff">
+   <option value="easy">Easy</option>
+   <option value="normal" selected>Normal</option>
+   <option value="hard">Hard</option>
+  </select>
+ </label>
+ <button class="act alt" id="muteBtn">🔊 Sound on</button>
+ <button class="act" id="again">New match</button>
+</div>
+
+<div id="wrap">
+ <canvas id="c" width="440" height="660"></canvas>
+ <div id="tactic" class="hidden"></div>
+ <div id="captain"></div>
+ <div id="commentary"></div>
+ <div id="callWrap"><div id="callLab">📣 Skip’s call — tap CALL in the green!</div>
+  <div id="callBar"><div id="callZone"></div><div id="callNeedle"></div></div>
+  <button id="callBtn">📣 CALL!</button></div>
+ <div id="overlay"><div class="card" id="card"></div></div>
+</div>
+
+<div id="msg">Aim, hold to charge, release to throw — hold Sweep while your stone slides to make it run farther!</div>
+
+<div id="skillRow">
+ <button class="skill" id="powerSweepBtn">🔥 Power Sweep</button>
+ <button class="skill alt" id="skipShotBtn">🎯 Skip’s Shot</button>
+</div>
+
+<div id="sweepRow">
+ <div id="sweepBtns">
+  <button id="sweepL" class="off">◀🧹 Left</button>
+  <button id="sweep" class="off">🧹 Hold to sweep after release</button>
+  <button id="sweepR" class="off">Right 🧹▶</button>
+ </div>
+ <div id="stamWrap"><div id="stam"></div></div>
+</div>
+
+<div class="help" id="help">
+ <b>How to play:</b> drag to aim (the dashed line previews the curl), hold to charge power, release to throw. Arrow keys fine-tune the aim. Before every shot your skip calls a <b>tactic card</b> — tap “Use this call” to set aim and curl, or play your own shot.<br><b>Read the ice:</b> conditions change every end — fast ice runs long, slow ice is heavy, big-curl ice bends hard. The skip announces it before the end; adjust your weight.<br><b>Sweeping:</b> while your stone slides, hold the yellow button (or Space) to cut friction: the stone runs farther and straighter, but stamina is limited.<br><b>Rules:</b> only the side closest to the button scores each end. The scoring side throws first next end (the other side gets the hammer 🔨); a blank end keeps the hammer — with hammer, scoring just 1 is a waste, so blanking to keep hammer is real strategy. The first 4 stones are the <b>free guard zone</b>: knocking an opponent guard out of the zone is a foul — your stone is removed and the guard is restored. A stone that fails to cross the hog line is removed. Tied after 3 ends? One-stone tiebreak.
+</div>
+
+<script>
+'use strict';
+/* ================================================================
+   冰灯冰壶 v3 —— 系统结构
+   [1] 场地与状态  [2] 音效引擎(AUDIO)  [3] 镜头(CAMERA)
+   [4] 冰况(ICE CONDITIONS)  [5] 队长喊话/解说(TEAM & COMMENTARY)
+   [6] 战术卡(TACTICS)  [7] 比赛流程  [8] AI 战术(AI STRATEGY)
+   [9] 物理(PHYSICS)  [10] 绘制(RENDER)  [11] 输入  [12] 锦标赛(TOURNAMENT)
+   ================================================================ */
+
+/* ---------- [1] 场地与状态 ---------- */
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const W=440,H=660,R=16;
+const house={x:W/2,y:150,r:96},start={x:W/2,y:578};
+const HOG=house.y+house.r+72;            // 拦线 y
+const $=id=>document.getElementById(id);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+/* ---------- [0] i18n：中英双语，默认英文（参赛截图） ---------- */
+let lang='en';
+try{lang=localStorage.getItem('iceLanternLang')||'en'}catch(e){}
+if(lang!=='zh')lang='en';
+const I18N={
+en:{
+ docTitle:'Ice Lantern Curling · 冰灯冰壶',title:'🏮 Ice Lantern Curling',
+ sub:'冰灯冰壶 · Ice Festival Championship · 3 ends · 6 stones each · <span class="dotR">●</span> You vs <span class="dotY">●</span> Opponent · 🔨 = hammer',
+ endN:'End {0}',total:'Total',you:'You',opponent:'Opponent',
+ spinL:'⟲ Curl',spinR:'Clockwise ⟳',diffLab:'Difficulty',
+ diffEasy:'Easy',diffNormal:'Normal',diffHard:'Hard',
+ soundOn:'🔊 Sound on',soundOff:'🔇 Sound off',newMatch:'New match',langBtn:'中文',
+ msgDefault:'Aim, hold to charge, release to throw — hold Sweep while your stone slides to make it run farther!',
+ help:'<b>How to play:</b> drag to aim (the dashed line previews the curl), hold to charge power, release to throw. Arrow keys fine-tune the aim. Before every shot your skip calls a <b>tactic card</b> — tap “Use this call” to set aim and curl, or play your own shot.<br><b>Read the ice:</b> conditions change every end — fast ice runs long, slow ice is heavy, big-curl ice bends hard. The skip announces it before the end; adjust your weight.<br><b>Sweeping:</b> while your stone slides, hold the yellow button (or Space) to cut friction: the stone runs farther and straighter, but stamina is limited.<br><b>Rules:</b> only the side closest to the button scores each end. The scoring side throws first next end (the other side gets the hammer 🔨); a blank end keeps the hammer — with hammer, scoring just 1 is a waste, so blanking to keep hammer is real strategy. The first 4 stones are the <b>free guard zone</b>: knocking an opponent guard out of the zone is a foul — your stone is removed and the guard is restored. A stone that fails to cross the hog line is removed. Tied after 3 ends? One-stone tiebreak.',
+ icePill:'{0} Ice: {1} (friction {2})',
+ ready:'Ready',matchOver:'Match over',endOver:'End {0} over',
+ tiebreakTag:'⚡ Tiebreak',endTag:'End {0}',yourTurn:'🔴 Your turn',oppTurn:'🟡 {0} to throw',hammerTag:' 🔨 hammer',
+ stonesLeft:'Stones left: You {0} · {1} {2}',
+ tourneyVs:'🏆 Tournament {0} vs {1}{2}',tourneyBase:'🏆 Tournament {0}',championTag:' 👑 Champion',
+ skipPrefix:'🧢 Skip: ',
+ tacticHead:'🧢 <b>Skip’s call: {0}</b><br>{1}<br>Suggested weight <b>{2}%</b> · {3}{4}<br><button id="adoptBtn">Use this call</button>',
+ adoptSay:'{0} it is! Line is set — release at the gold mark on the weight bar!',
+ adoptMsg:'Call set: “{0}”. Hold to charge to about {1}%, then release.',
+ tacClear:'Clear & blank',tacClearR:'With hammer, 1 point is a waste! Clear the house, blank the end, keep hammer and hunt 2 next end.',
+ tacFreeze:'Freeze',tacFreezeR:'Their counting stone hides behind a guard — no takeout line. Freeze right in front of it, closer to the button.',
+ tacTakeout:'Takeout',tacTakeoutR:'Their stone is counting and the line is open — hit it hard and knock it out of the house!',
+ tacGuard:'Guard',tacGuardR:'You are counting. Put a guard in front of your stone to block their takeout line.',
+ tacCenterGuard:'Centre guard',tacCenterGuardR:'No hammer this end. Open with a centre guard, mess up the end and force them to 1.',
+ tacButton:'Draw the button',tacButtonR:'Last stone is yours! Draw it onto the button and the end is yours.',
+ tacDraw:'Draw to the house',tacDrawR:'No counting stone of yours yet — draw one in near the button and stake your claim.',
+ tourneyIntro:'Festival tournament: you face {0}{1} ({2}) — {3}!',
+ quickIntro:'Quick match — you have the hammer 🔨. Read the ice before you throw!',
+ matchStart:'Match on! End 1: {0} throws first, you hold the hammer 🔨. {1}{2}: {3}',
+ endStartSkip:'End {0}: {1}{2}! {3}',
+ tiebreakComm:'All square! One-stone tiebreak — the whole arena holds its breath…',
+ tiebreakMsg:'⚡ Tiebreak: one stone each, closest to the button wins. {0}',
+ youFirst:'You throw first!',oppFirstHammer:'{0} throws first, you have hammer.',
+ oppThinking:'{0} is reading the ice…',
+ lastRockSkip:'Last rock! Quiet in the arena… line’s good — sweepers ready!',
+ lineGood:'Line’s good! Sweepers ready — Hurry!',
+ lastRockComm:'Last rock! {0} delivers, and you can hear a heartbeat in the silence…',
+ foulComm:'Foul! In the free guard zone you cannot knock out an opponent guard — the thrown stone is removed and the guard restored.',
+ foulMsg:'⚠️ Free guard zone foul: in the first 4 stones, opponent guards cannot be removed.',
+ hogYou:'⚠️ Stone never crossed the hog line — removed. On {0}, throw it heavier!',
+ hogOpp:'{0}’s stone never crossed the hog line — removed.',
+ hogComm:'Never crossed the hog line. That stone is gone, and the shot is wasted.',
+ hitComm:'What a takeout! The house is blown open and the end starts over!',
+ buttonComm:'Right on the button! That stone stopped like it was nailed down!',
+ inHouseComm:'In the house — {0} is now in the scoring fight.',
+ yourStone:'your stone',oppStone:'their stone',
+ guardComm:'A guard stands in front of the house. The line is blocked.',
+ goodShot:'Great shot! Keep them coming!',shakeOff:'Shake it off — remember how this ice runs and adjust.',
+ yourTurnMsg:'Your turn: check the skip’s call, aim, charge, release! Sweep while it slides 🧹',
+ blankHead:'Blank end, 0 : 0',youWinEnd:'🎉 You take end {0}',oppWinEnd:'{0} takes end {1}',
+ blankSub:'Nobody reached the house, hammer stays put — blanking to keep hammer is strategy too.',
+ youScoreSub:'You score {0}. They get the hammer 🔨 next end.',
+ oppScoreSub:'They score {0}. You get the hammer 🔨 next end.',
+ endComm:'{0}! Total {1} : {2}. {3}',
+ finalResult:'See final result',nextEnd:'Play end {0}',
+ endSay:'{0}, total {1} : {2}',
+ endStartMsg:'End {0}: {1}{2}. {3}',
+ youLeadOff:'You throw first.',oppLeadOff:'{0} throws first, you hold the hammer 🔨.',
+ tiebreakAgain:'Tiebreak stone tied too — throw another!',
+ unlockNext:'<p>🔓 Unlocked next opponent: {0} {1} ({2})</p>',
+ challengeNext:'Challenge {0}',playAgain:'Play again',
+ championLine:'<p>👑 You beat the defending champion — Ice Lantern Curling champion!</p>',
+ tourneyOut:'<p>The tournament run ends here. Read the ice, trust the calls, and come back.</p>',
+ youWin:'🏆 You win!',oppWin:'{0} wins',
+ tiebreakNote:'Decided by the one-stone tiebreak. ',
+ winNote:'Ice reading, tactics and sweeping — that is the soul of curling.',
+ loseNote:'So close. Remember the weight on each ice condition and run it back!',
+ winComm:'A champion is crowned! The lanterns light up for you!',
+ loseComm:'Match over — {0} defends the win.',
+ winSay:'🏆 Victory! Final {0} : {1}',loseSay:'Match over, final {0} : {1}',
+ aiBlank:'{0} clears the house to blank and keep hammer 🔨',
+ aiTwo:'{0} hunts 2 with hammer 🎯',
+ aiForceOne:'{0} forces 1 without hammer — takeout on your counting stone 💥',
+ aiTakeout:'{0} takes out your counting stone 💥',
+ aiFreeze:'{0} freezes to steal the point 🧊',
+ aiAround:'{0} bends around the guard to the button 🎯',
+ aiGuardScore:'{0} guards the counting stone 🛡️',
+ aiAdd:'{0} adds another stone in the house 🎯',
+ aiGuard:'{0} puts up a guard 🛡️',
+ aiDraw:'{0} draws to the button 🎯',
+ aiComm:'{0} — on {1}, the weight on this one is everything.',
+ released:'Released! Hold Sweep while it slides to make it run farther 🧹',
+ hurryCall:'Hurry! Hard! Sweep, sweep!',whoaCall:'Whoa… off it, let it run.',
+ diffChanged:'Difficulty set to “{0}” — applies from the next match.',
+ sweepHold:'🧹 HOLD TO SWEEP! HURRY! Make it run farther',
+ sweepTired:'🧹 Sweepers are gassed…',
+ sweepOpp:'🧹 Opponent is throwing…',sweepIdle:'🧹 Hold to sweep after release',
+ banner:'🏮 Ice Lantern Curling Championship 🏮',
+ board1:'ICE FESTIVAL',board2:'SWEEP! HURRY!',board3:'READ THE ICE',board4:'LAST ROCK',
+ hogLabel:'Hog line · Free guard zone',houseLabel:'T H E   H O U S E',
+ hitLabel:'Takeout!',hurryText:'🧹 HURRY HARD!',
+ markGuard:'Guard',markButton:'Button',markTakeout:'Takeout',powerLabel:'Weight {0}%',
+ cornerIce:'{0} {1} · End {2}',lastRockText:'⏱ LAST ROCK · SLOW-MO',
+ menuTitle:'🏮 Ice Lantern Curling',
+ menuBody:'Festival night, lanterns blazing —<br>read the ice, trust your skip’s calls, sweep for distance,<br>3 ends to decide it, last rock in slow motion!',
+ menuProg:'Tournament {0}{1}',menuChampion:' 👑 Champion',menuNext:' Next: {0}{1}',
+ btnQuick:'⚡ Quick match',btnTourney:'🏆 Tournament',
+ menuFoot:'Difficulty, sound and language up top · Ice changes every end — read it first',
+ morale:'💪 Morale {0}',intent:'🛡️ Defence: {0}',
+ intentGuard:'Protect the house',intentWide:'Force them wide',intentBlank:'Concede 1, keep hammer',intentWatch:'Read their shot',
+ powerSweep:'🔥 Power Sweep',skipShot:'🎯 Skip’s Shot',
+ skillCd:' (CD {0} end)',skillUsed:' (used)',skillArmed:' (armed!)',
+ powerSweepSay:'POWER SWEEP! Everything you’ve got — Hurry! Hard!',
+ skipShotSay:'Skip’s Shot! I’ll throw this one myself — dead on the broom!',
+ skipShotArmedMsg:'🎯 Skip’s Shot armed: this throw has zero deviation. Aim and release!',
+ panting:'Sweepers are gassed… sweeping is weaker now!',
+ rosterTitle:'🏮 Your squad',roleSkip:'Skip',roleThrower:'Thrower',roleSweeper:'Sweeper',
+ attrAcc:'ACC',attrSweep:'SWP',attrStam:'STA',
+ growthLine:'<p>📈 Squad grew from the win: ACC {0} · SWP {1} · STA {2}</p>',
+ accHint:'Thrower ACC {0} · wobble ±{1}° (morale {2})',
+ moraleNote:' Morale {0}.',
+ itemsPill:'🎁 Your items: {0}',itemsNone:'none yet — grab one on the ice!',
+ itemLantern:'Lantern',itemMagnet:'Magnet',itemBlast:'Blast',itemShield:'Shield',itemGlue:'Freeze-glue',itemSwap:'Swap hammer',
+ itemLegendTitle:'🎁 Power-ups on the ice — hit one to grab it!',
+ itemPickup:'{0} grabs {1}! {2}',
+ itemLanternFx:'+1 bonus point this end and the crowd goes wild!',
+ itemMagnetFx:'Next stone homes in on the button 🧲',
+ itemBlastFx:'Next stone explodes on impact and clears the house 💥',
+ itemShieldFx:'Your counting stone is shielded — one takeout will bounce off 🛡️',
+ itemGlueFx:'Your stone is freeze-glued — it cannot be knocked away ❄️',
+ itemSwapFx:'Positions swapped with their best stone! 🔀',
+ youGrab:'You',aiGrab:'Opponent',
+ tacBlast:'Blast the packed house',tacBlastR:'The house is packed — no room to draw! Your blast stone will blow it open on impact.',
+ tacGrabItem:'Grab the {0}',tacGrabItemR:'The house is jammed, but that {0} on the ice changes everything — route your stone through it!',
+ tacGlue:'Freeze-glue the button',tacGlueR:'House is crowded. Draw in and let the freeze-glue lock your stone where it stops.',
+ aiItem:'{0} races for the {1} 🎁',
+ sweepLeft:'◀🧹 Dash\nBend left',sweepRight:'Swift 🧹▶\nBend right',
+ sweepBoth:'🧹 BOTH! HURRY!',sweepBendL:'◀ Bending left!',sweepBendR:'Bending right! ▶',
+ callLab:'📣 Skip’s call — tap CALL in the green zone!',callBtn:'📣 CALL!',
+ callPerfect:'PERFECT CALL! The whole squad surges — sweepers fly! 🔥',
+ callMiss:'Too late… the sweepers hesitate! 😬',
+ callComm:'What a call! The crowd is on its feet!',
+ rhythmLab:'Thrower rhythm — release in the green!',
+ eventPill:'🎪 {0}',
+ evNone:'Calm night',evParade:'Lantern parade',evWind:'Festival gust',evCrack:'Cracked ice',
+ evParadeDesc:'A moving bonus ring drifts across the house — stop a stone in it for +1 bonus!',
+ evWindDesc:'A gust bends every stone sideways — watch the flags and aim off!',
+ evCrackDesc:'A cracked patch grabs stones hard — sweep through it or play around!',
+ evAnnounce:'🎪 Event: {0}! {1}',
+ bonusRing:'+1 BONUS RING',
+ bonusGot:'{0} stops in the bonus ring — +1 bonus point! 🎪',
+ crowdRoar:'The stands erupt! 📣',
+ shieldBlock:'Shield blocks the takeout! The stone stays! 🛡️',
+ glueBlock:'Freeze-glue holds — that stone is going nowhere! ❄️',
+ blastBoom:'BOOM! The blast stone clears the house! 💥',
+ magnetOn:'Magnet stone curving toward the button! 🧲',
+ helpItems:'<br><b>Power-ups 🎁:</b> 2–3 glowing items spawn on the ice every end — lantern (+1 bonus), magnet (homes to button), blast (explodes and clears a packed house), shield, freeze-glue and the rare swap hammer. Hit one with your stone to grab it; the AI races for them too.<br><b>Team play:</b> sweep LEFT (A) or RIGHT (D) to bend the stone’s line, both to run it long. When the skip’s CALL bar appears, tap CALL in the green for a squad surge. Release your charge in the rhythm green for a steadier throw. Every end also has a <b>festival event</b> — moving bonus ring, gusting wind or cracked ice.',
+ menuItems:'🎁 Grab power-ups · 📣 Time the skip’s call · 🧹 Sweep left & right to bend the line!',
+},
+zh:{
+ docTitle:'冰灯冰壶 · Ice Lantern Curling',title:'🏮 冰灯冰壶',
+ sub:'Ice Lantern Curling · 冰雪节锦标赛 · 3 局制 · 每局双方各 6 壶 · <span class="dotR">●</span> 你 vs <span class="dotY">●</span> 对手 · 🔨=后手',
+ endN:'第{0}局',total:'总分',you:'你',opponent:'对手',
+ spinL:'⟲ 旋转',spinR:'顺时针 ⟳',diffLab:'难度',
+ diffEasy:'简单',diffNormal:'普通',diffHard:'困难',
+ soundOn:'🔊 音效开',soundOff:'🔇 音效关',newMatch:'重新开赛',langBtn:'EN',
+ msgDefault:'瞄准、蓄力、松开出手；壶滑行时按住扫冰能让它滑得更远！',
+ help:'<b>怎么玩：</b>拖动瞄准（虚线是预测轨迹），按住画面蓄力、松开出手；方向键微调瞄准。每投前队长会给<b>战术卡</b>，点「采纳」一键设好瞄准和旋转，也可以自由发挥。<br><b>读冰：</b>每局冰况不同——快冰滑得远、慢冰吃力、大弧线冰弯得厉害，局前播报，力度要跟着调。<br><b>扫冰：</b>你的壶滑行时按住黄色按钮（或空格键），摩擦变小、壶滑更远、弧线更直，但体力有限。<br><b>规则：</b>每局只有离圆心最近的一方得分。得分方下一局先手（对方拿后手 🔨），0 分局后手不变——有后手时只拿 1 分是亏的，宁可打空局保后手。前 4 壶是<b>自由防守区</b>：不能把对方防守壶击出防守区，否则犯规、壶被拿掉并恢复对方防守壶。壶没过红线（拦线）会被拿掉。3 局打平进入加赛一壶决胜。',
+ icePill:'{0} 冰况：{1}（摩擦{2}）',
+ ready:'准备开赛',matchOver:'比赛结束',endOver:'第 {0} 局结束',
+ tiebreakTag:'⚡ 加赛',endTag:'第 {0} 局',yourTurn:'🔴 你的回合',oppTurn:'🟡 {0}回合',hammerTag:' 🔨后手',
+ stonesLeft:'剩余壶：你 {0} · {1} {2}',
+ tourneyVs:'🏆 锦标赛 {0} 对阵 {1}{2}',tourneyBase:'🏆 锦标赛 {0}',championTag:' 已夺冠',
+ skipPrefix:'🧢 队长：',
+ tacticHead:'🧢 <b>队长战术：{0}</b><br>{1}<br>建议力度 <b>{2}%</b> · {3}{4}<br><button id="adoptBtn">采纳建议瞄准</button>',
+ adoptSay:'就打{0}！线我给你看好了，力度条到金色刻度松手！',
+ adoptMsg:'已采纳战术「{0}」：按住蓄力到约 {1}% 松开出手。',
+ tacClear:'清营保后手',tacClearR:'有后手只拿 1 分是亏的！把营清干净打空局，下一局还拿后手争 2 分。',
+ tacFreeze:'冻贴抢分',tacFreezeR:'对方得分壶被防守挡住，击打打不到。冻贴在它前面，贴得比它更靠近圆心。',
+ tacTakeout:'击打清壶',tacTakeoutR:'对方壶在营内得分，线路通畅——大力击打，把它撞出大本营！',
+ tacGuard:'防守护分',tacGuardR:'你正得分。在得分壶前方放防守壶，挡住对方的击打线路。',
+ tacCenterGuard:'中线防守',tacCenterGuardR:'你没有后手，开局先放中线防守壶，把局面搅乱，逼对方只拿 1 分。',
+ tacButton:'后手贴圆心',tacButtonR:'最后一壶在你手里！贴住圆心，这一局的分就是你的。',
+ tacDraw:'贴向圆心',tacDrawR:'营内还没有你的得分壶，先贴一颗进圆心附近占位。',
+ tourneyIntro:'冰雪节锦标赛：你对阵{0}{1}（{2}），{3}！',
+ quickIntro:'快速比赛开始，你拿后手 🔨，先读冰况再出手！',
+ matchStart:'比赛开始！第 1 局 {0} 先手，你拿后手 🔨。{1}{2}：{3}',
+ endStartSkip:'第 {0} 局，{1}{2}！{3}',
+ tiebreakComm:'总分打平！加赛一壶定胜负，全场屏息——',
+ tiebreakMsg:'⚡ 加赛：双方各投 1 壶，离圆心近者胜。{0}',
+ youFirst:'你先投！',oppFirstHammer:'{0} 先投，你后手。',
+ oppThinking:'{0} 思考战术中…',
+ lastRockSkip:'最后一壶！全场安静……线好，扫起来！',
+ lineGood:'线好！扫冰员准备——Hurry!',
+ lastRockComm:'最后一壶！{0} 出手，全场安静得能听见心跳…',
+ foulComm:'犯规！自由防守区内不能击出对方防守壶，投出的壶被拿掉，防守壶恢复。',
+ foulMsg:'⚠️ 自由防守区犯规：前 4 壶不能把对方防守壶击出防守区。',
+ hogYou:'⚠️ 壶没过拦线，被拿掉了。{0}下力度再大一点！',
+ hogOpp:'{0} 的壶没过拦线，被拿掉。',
+ hogComm:'壶没过拦线，直接被移除，这一投浪费了。',
+ hitComm:'漂亮的击打！壶阵被打乱，局面重新洗牌！',
+ buttonComm:'贴圆心！这一壶停得像钉子一样稳！',
+ inHouseComm:'进营了，{0}现在参与得分争夺。',
+ yourStone:'你的壶',oppStone:'对手的壶',
+ guardComm:'一颗防守壶立在营前，线路被堵住了。',
+ goodShot:'好球！就这么打！',shakeOff:'没事，下一壶调整，记住这块冰的速度。',
+ yourTurnMsg:'轮到你：看队长战术卡，瞄准、蓄力、松开！滑行时扫冰 🧹',
+ blankHead:'本局 0 : 0 空局',youWinEnd:'🎉 你拿下第 {0} 局',oppWinEnd:'{0} 拿下第 {1} 局',
+ blankSub:'双方都没进大本营，后手不变——空局保后手，也是战术。',
+ youScoreSub:'你得 {0} 分，下一局对方拿后手 🔨',
+ oppScoreSub:'对方得 {0} 分，下一局你拿后手 🔨',
+ endComm:'{0}！总分 {1} : {2}。{3}',
+ finalResult:'查看最终结果',nextEnd:'进入第 {0} 局',
+ endSay:'{0}，总分 {1} : {2}',
+ endStartMsg:'第 {0} 局，{1}{2}。{3}',
+ youLeadOff:'你先手。',oppLeadOff:'{0} 先手，你后手 🔨。',
+ tiebreakAgain:'加赛又打平，再来一壶！',
+ unlockNext:'<p>🔓 已解锁下一位对手：{0} {1}（{2}）</p>',
+ challengeNext:'挑战 {0}',playAgain:'再来一场',
+ championLine:'<p>👑 你击败了卫冕冠军，拿下冰灯冰壶锦标赛冠军！</p>',
+ tourneyOut:'<p>锦标赛止步于此，调整读冰和战术再来挑战。</p>',
+ youWin:'🏆 你赢了！',oppWin:'{0} 获胜',
+ tiebreakNote:'加赛一壶定胜负，',
+ winNote:'读冰、战术、扫冰全用上了，这就是冰壶的魅力。',
+ loseNote:'就差一点，记住每局冰况的力度手感再来！',
+ winComm:'冠军诞生！全场欢呼，冰灯为你点亮！',
+ loseComm:'比赛结束，{0} 守住了胜利。',
+ winSay:'🏆 胜利！总分 {0} : {1}',loseSay:'比赛结束，总分 {0} : {1}',
+ aiBlank:'{0} 清营打空局，保住后手 🔨',
+ aiTwo:'{0} 后手争 2 分 🎯',
+ aiForceOne:'{0} 无后手逼 1 分，击打你的得分壶 💥',
+ aiTakeout:'{0} 击打你的得分壶 💥',
+ aiFreeze:'{0} 冻贴抢分 🧊',
+ aiAround:'{0} 绕开防守贴圆心 🎯',
+ aiGuardScore:'{0} 放防守壶护分 🛡️',
+ aiAdd:'{0} 再添一颗进营 🎯',
+ aiGuard:'{0} 放防守壶 🛡️',
+ aiDraw:'{0} 贴向圆心 🎯',
+ aiComm:'{0}，{1}下这一投的力度很关键。',
+ released:'出手！滑行时按住扫冰按钮能让壶滑更远 🧹',
+ hurryCall:'Hurry! Hard! 扫起来！',whoaCall:'Whoa… 停扫，看它自己滑。',
+ diffChanged:'难度已切换为「{0}」，下一场生效。',
+ sweepHold:'🧹 按住扫冰！HURRY! 让壶滑更远',
+ sweepTired:'🧹 体力耗尽…',
+ sweepOpp:'🧹 对手投壶中…',sweepIdle:'🧹 出手后按住扫冰',
+ banner:'🏮 冰雪节 · 冰灯冰壶锦标赛 🏮',
+ board1:'冰雪大世界',board2:'扫冰！HURRY!',board3:'读冰 · 战术',board4:'最后一壶',
+ hogLabel:'拦线 · 自由防守区',houseLabel:'大 本 营',
+ hitLabel:'撞击!',hurryText:'🧹 HURRY! 扫冰!',
+ markGuard:'防守',markButton:'贴圆心',markTakeout:'击打',powerLabel:'力度 {0}%',
+ cornerIce:'{0} {1} · 第{2}局',lastRockText:'⏱ 最后一壶 · 慢动作',
+ menuTitle:'🏮 冰灯冰壶',
+ menuBody:'冰雪节之夜，灯火通明——<br>读冰况、听队长战术、扫冰控距，<br>3 局定胜负，最后一壶慢动作见真章！',
+ menuProg:'锦标赛进度 {0}{1}',menuChampion:' 👑 已夺冠',menuNext:' 下一位：{0}{1}',
+ btnQuick:'⚡ 快速比赛',btnTourney:'🏆 锦标赛挑战',
+ menuFoot:'难度与音效开关在上方 · 每局冰况不同，先读冰再出手',
+ morale:'💪 士气 {0}',intent:'🛡️ 防守意图：{0}',
+ intentGuard:'守营护分',intentWide:'逼边路',intentBlank:'放空保后手',intentWatch:'观察对方出手',
+ powerSweep:'🔥 神之扫冰',skipShot:'🎯 队长一投',
+ skillCd:'（冷却{0}局）',skillUsed:'（已用）',skillArmed:'（已就绪！）',
+ powerSweepSay:'神之扫冰！全队拼了——Hurry! Hard!',
+ skipShotSay:'队长一投！这一壶我亲自来——指哪打哪！',
+ skipShotArmedMsg:'🎯 队长一投已就绪：这一投零偏差，瞄准出手吧！',
+ panting:'扫冰员喘不上气了…扫冰效果打折！',
+ rosterTitle:'🏮 你的小队',roleSkip:'队长',roleThrower:'投手',roleSweeper:'扫冰员',
+ attrAcc:'准度',attrSweep:'扫冰',attrStam:'体力',
+ growthLine:'<p>📈 小队因胜利成长：准度 {0} · 扫冰 {1} · 体力 {2}</p>',
+ accHint:'投手准度 {0} · 偏差 ±{1}°（士气 {2}）',
+ moraleNote:' 士气 {0}。',
+ itemsPill:'🎁 你的道具：{0}',itemsNone:'暂无——去冰上抢一个！',
+ itemLantern:'冰灯',itemMagnet:'磁石壶',itemBlast:'爆裂壶',itemShield:'护盾',itemGlue:'冻贴胶',itemSwap:'换位锤',
+ itemLegendTitle:'🎁 冰面道具——壶碰到就能拾取！',
+ itemPickup:'{0} 抢到了{1}！{2}',
+ itemLanternFx:'本局 +1 奖励分，全场欢呼！',
+ itemMagnetFx:'下一壶自动吸附向圆心 🧲',
+ itemBlastFx:'下一壶撞击时爆炸清营 💥',
+ itemShieldFx:'你的得分壶有护盾了，击打会被弹开一次 🛡️',
+ itemGlueFx:'你的壶被冻贴胶粘住，撞不走 ❄️',
+ itemSwapFx:'和对方最优壶交换了位置！🔀',
+ youGrab:'你',aiGrab:'对手',
+ tacBlast:'爆裂清营',tacBlastR:'营里挤满了，贴不进去！用爆裂壶撞击炸开局面。',
+ tacGrabItem:'去抢{0}',tacGrabItemR:'营被占满，但冰上那个{0}能改变局势——让壶路线穿过它！',
+ tacGlue:'冻贴锁圆心',tacGlueR:'营里很挤。贴进去，靠冻贴胶把壶锁在停下的位置。',
+ aiItem:'{0} 冲向{1} 🎁',
+ sweepLeft:'◀🧹 大扫\n向左弯',sweepRight:'小扫 🧹▶\n向右弯',
+ sweepBoth:'🧹 双人齐扫！HURRY!',sweepBendL:'◀ 向左修正!',sweepBendR:'向右修正! ▶',
+ callLab:'📣 队长喊话——指针进绿区时点喊话！',callBtn:'📣 喊话!',
+ callPerfect:'喊话时机完美！全队爆发，扫冰员飞起来了！🔥',
+ callMiss:'喊晚了……队友愣了一下！😬',
+ callComm:'这声喊话绝了！看台全站起来了！',
+ rhythmLab:'投手助跑节奏——在绿区松手！',
+ eventPill:'🎪 {0}',
+ evNone:'平静之夜',evParade:'灯会巡游',evWind:'阵风',evCrack:'冰面裂纹',
+ evParadeDesc:'一个移动奖励圈在营区漂移，壶停进去 +1 奖励分！',
+ evWindDesc:'阵风会把壶吹偏——看旗子，瞄准要留提前量！',
+ evCrackDesc:'裂纹区会死死咬住壶——扫冰冲过去或绕开它！',
+ evAnnounce:'🎪 本局事件：{0}！{1}',
+ bonusRing:'+1 奖励圈',
+ bonusGot:'{0} 停进奖励圈，+1 奖励分！🎪',
+ crowdRoar:'看台沸腾了！📣',
+ shieldBlock:'护盾挡住了击打！壶保住了！🛡️',
+ glueBlock:'冻贴胶粘得死死的，壶纹丝不动！❄️',
+ blastBoom:'轰！爆裂壶把营清开了！💥',
+ magnetOn:'磁石壶正吸附向圆心！🧲',
+ helpItems:'<br><b>道具 🎁：</b>每局冰面刷 2–3 个发光道具——冰灯（+1 奖励分）、磁石壶（吸附圆心）、爆裂壶（爆炸清掉挤满的营）、护盾、冻贴胶和稀有换位锤。壶碰到即拾取，AI 也会抢。<br><b>团队配合：</b>左扫（A）/右扫（D）修正壶的弧线，双扫滑更远。队长喊话条出现时在绿区点喊话，全队爆发。蓄力在节奏绿区松手更稳。每局还有<b>灯会事件</b>：移动奖励圈、阵风或冰面裂纹。',
+ menuItems:'🎁 抢道具 · 📣 卡准喊话时机 · 🧹 左右扫冰修正弧线！',
+}};
+const t=(k,...a)=>{let str=(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;
+  a.forEach((v,i)=>{str=str.split('{'+i+'}').join(v)});return str};
+const oppName=o=>lang==='en'?(o.nameEn||o.name):o.name;
+const oppTitle=o=>lang==='en'?(o.titleEn||o.title):o.title;
+const oppStyle=o=>lang==='en'?(o.styleEn||o.style):o.style;
+const iceName=()=>lang==='en'?(ice.nameEn||ice.name):ice.name;
+const iceDesc=()=>lang==='en'?(ice.descEn||ice.desc):ice.desc;
+
+
+let stones=[],particles=[],phase='menu';  // menu|aim|roll|endScore|over
+let endNum=1,hammer='you',turn='ai',tiebreak=false,seq=0,stoneId=0,throwIndex=0;
+let left={you:6,ai:6},ends=[],total={you:0,ai:0};
+let aim={x:W/2,y:house.y},charging=false,power=0,suggestedPower=null;
+let sweeping=false,stamina=100,aiSweepT=0,lastThrower=null,lastRock=false;
+let shake=0,scoringStones=[],collisionsThisThrow=0,protectedSnapshot=[];
+let tactic=null;
+const speckles=Array.from({length:220},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.7+.4,a:Math.random()*.15+.04}));
+const crowd=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*40,r:rnd(2,3.6),
+  c:['#ffd166','#ff8a93','#9fd8ff','#fff7e8','#a3e635'][Math.floor(Math.random()*5)]}));
+
+/* ---------- [12] 锦标赛对手 ---------- */
+const OPPONENTS=[
+ {name:'阿冰',nameEn:'A-Bing',icon:'🧊',title:'冰雪节新手',titleEn:'Festival rookie',diff:'easy',style:'打法保守，爱贴圆心',styleEn:'plays it safe and draws to the button'},
+ {name:'林队长',nameEn:'Skip Lin',icon:'🎯',title:'省队职业选手',titleEn:'Provincial pro',diff:'normal',style:'防守严密，专打你的得分壶',styleEn:'guards tight and hunts your counting stones'},
+ {name:'冠军老韩',nameEn:'Champion Han',icon:'🏆',title:'卫冕冠军',titleEn:'Defending champion',diff:'hard',style:'算后手、保空局，几乎不失误',styleEn:'counts the hammer, blanks ends, rarely misses'},
+];
+let mode='quick',oppIdx=0;
+let unlocked=0;try{unlocked=clamp(parseInt(localStorage.getItem('iceLanternUnlocked')||'0',10)||0,0,3)}catch(e){}
+const opponent=()=>mode==='tourney'?OPPONENTS[oppIdx]:{name:'AI',nameEn:'AI',icon:'🤖',title:'快速比赛',titleEn:'Quick match',diff:$('diff').value,style:'',styleEn:''};
+
+
+/* ---------- [12b] 小队模式：队员/士气/技能/成长 ---------- */
+const SQUAD=[
+ {name:'Lin',nameZh:'小林',icon:'🧢',role:'roleSkip',color:'#d64550'},
+ {name:'Ace',nameZh:'阿投',icon:'🎯',role:'roleThrower',color:'#e8574f'},
+ {name:'Dash',nameZh:'大扫',icon:'🧹',role:'roleSweeper',color:'#f0644f'},
+ {name:'Swift',nameZh:'小扫',icon:'💨',role:'roleSweeper',color:'#f47a4f'},
+];
+const RIVAL_SQUAD=[
+ {name:'Rival Skip',nameZh:'对方队长',icon:'🧢',role:'roleSkip',color:'#2f6fb4'},
+ {name:'Rival Ace',nameZh:'对方投手',icon:'🎯',role:'roleThrower',color:'#3d82c4'},
+ {name:'Rival Dash',nameZh:'对方扫冰',icon:'🧹',role:'roleSweeper',color:'#4f95d4'},
+ {name:'Rival Swift',nameZh:'对方扫冰',icon:'💨',role:'roleSweeper',color:'#63a8e0'},
+];
+let squadStats={acc:70,sweep:70,stam:70};
+try{const sv=JSON.parse(localStorage.getItem('iceLanternSquad')||'null');
+  if(sv)squadStats={acc:clamp(sv.acc||70,40,99),sweep:clamp(sv.sweep||70,40,99),stam:clamp(sv.stam||70,40,99)}}catch(e){}
+let morale=50,powerSweepT=0,powerSweepCd=0,skipShotUsed=false,skipShotArmed=false,pantT=0;
+const memberName=m=>lang==='en'?m.name:m.nameZh;
+const effAcc=()=>clamp(squadStats.acc+(morale-50)*0.15,40,99);
+const accuracyDevMax=()=>skipShotArmed?0:(100-effAcc())*0.00035;   // 弧度
+function sweepMulFor(stam){return stam>40?0.62:stam>15?0.8:0.93}  // 体力低扫冰打折
+function rosterHTML(){
+  const bars=[['attrAcc',squadStats.acc],['attrSweep',squadStats.sweep],['attrStam',squadStats.stam]];
+  return '<p style="margin:8px 0 0;font-weight:800;color:#ffd166">'+t('rosterTitle')+
+    ' · '+t('morale',morale)+'</p><div class="roster">'+
+    SQUAD.map(m=>'<div class="member"><div class="ava">'+m.icon+'</div><div class="nm">'+memberName(m)+
+      '</div><div class="rl">'+t(m.role)+'</div>'+
+      bars.map(([k,v])=>'<div class="bar"><i style="width:'+v+'%"></i></div><div class="at">'+t(k)+' '+v+'</div>').join('')+
+      '</div>').join('')+'</div>';
+}
+function defenseIntent(){
+  const mine=bestOf('you'),theirs=bestOf('ai');
+  if(mine&&(!theirs||dist(mine,house)<dist(theirs,house)))return t('intentGuard');
+  if(hammer==='you'&&endNum<3&&theirs&&!mine)return t('intentBlank');
+  if(theirs)return t('intentWide');
+  return t('intentWatch');
+}
+function updateSkillUI(){
+  const ps=$('powerSweepBtn'),ss=$('skipShotBtn');
+  if(!ps||!ss)return;
+  ps.textContent=t('powerSweep')+(powerSweepCd>0?t('skillCd',powerSweepCd):'');
+  ps.disabled=!(phase==='roll'&&lastThrower==='you'&&powerSweepCd===0&&stones.some(s=>s.moving));
+  ss.textContent=t('skipShot')+(skipShotUsed?t('skillUsed'):skipShotArmed?t('skillArmed'):'');
+  ss.disabled=skipShotUsed||skipShotArmed||!(phase==='aim'&&turn==='you');
+  ss.classList.toggle('armed',skipShotArmed);
+  $('moralePill').textContent=t('morale',morale);
+  const ip=$('intentPill');
+  if(phase==='aim'&&turn==='ai'){ip.style.display='';ip.textContent=t('intent',defenseIntent())}
+  else ip.style.display='none';
+}
+function usePowerSweep(){
+  if(phase!=='roll'||lastThrower!=='you'||powerSweepCd>0)return false;
+  powerSweepT=3;powerSweepCd=2;stamina=Math.min(100,stamina+40);sweeping=true;
+  captainSay(t('powerSweepSay'),2200);
+  burst(start.x,house.y,22);
+  updateSkillUI();return true;
+}
+function useSkipShot(){
+  if(skipShotUsed||skipShotArmed||phase!=='aim'||turn!=='you')return false;
+  skipShotArmed=true;skipShotUsed=true;
+  captainSay(t('skipShotSay'),2400);say(t('skipShotArmedMsg'));
+  updateSkillUI();return true;
+}
+
+/* ---------- [12c] v4 道具 / 事件 / 观众 / 团队操作 ---------- */
+const ITEM_TYPES=[
+ {type:'lantern',icon:'🏮',key:'itemLantern',fx:'itemLanternFx',w:26,color:'#ff9d2e'},
+ {type:'magnet',icon:'🧲',key:'itemMagnet',fx:'itemMagnetFx',w:22,color:'#e63946'},
+ {type:'blast',icon:'💥',key:'itemBlast',fx:'itemBlastFx',w:18,color:'#ff6b35'},
+ {type:'shield',icon:'🛡️',key:'itemShield',fx:'itemShieldFx',w:16,color:'#3d82c4'},
+ {type:'glue',icon:'❄️',key:'itemGlue',fx:'itemGlueFx',w:14,color:'#7be8ae'},
+ {type:'swap',icon:'🔀',key:'itemSwap',fx:'itemSwapFx',w:6,color:'#c77dff'},
+];
+const itemDef=ty=>ITEM_TYPES.find(i=>i.type===ty);
+let items=[],itemSeq=0;
+let buffs={you:{magnet:0,blast:0,shield:0,glue:0},ai:{magnet:0,blast:0,shield:0,glue:0}};
+let endBonus={you:0,ai:0},bonusClaimed=false;
+let sweepL=false,sweepR=false;
+let call={active:false,pos:0,dir:1,shown:false,boostT:0,freezeT:0};
+let crowdExcite=0,pendingSync=1,chargeStart=0;
+const EVENTS=[
+ {type:'parade',key:'evParade',desc:'evParadeDesc',icon:'🎪'},
+ {type:'wind',key:'evWind',desc:'evWindDesc',icon:'🌬️'},
+ {type:'crack',key:'evCrack',desc:'evCrackDesc',icon:'🧊'},
+ {type:'none',key:'evNone',desc:'evParadeDesc',icon:'🏮'},
+];
+let festEvent=EVENTS[3],windDir=1,bonusRing={x:house.x,y:house.y,r:34};
+const crackZone={x:120,y:322,w:200,h:64};
+function pickEvent(r){
+  const v=r!=null?r:Math.random();
+  festEvent=v<.34?EVENTS[0]:v<.62?EVENTS[1]:v<.88?EVENTS[2]:EVENTS[3];
+  windDir=Math.random()<.5?-1:1;
+  bonusRing={x:house.x,y:house.y,r:34};
+  const ep=$('eventPill');
+  if(ep){ep.style.display=festEvent.type==='none'?'none':'';
+    ep.textContent=t('eventPill',festEvent.icon+' '+t(festEvent.key))}
+  return festEvent;
+}
+function spawnItems(n){
+  items=[];
+  const count=n!=null?n:(Math.random()<.5?2:3);
+  for(let i=0;i<count;i++){
+    let tot=ITEM_TYPES.reduce((a,b)=>a+b.w,0),r=Math.random()*tot,def=ITEM_TYPES[0];
+    for(const d of ITEM_TYPES){r-=d.w;if(r<=0){def=d;break}}
+    items.push({id:++itemSeq,type:def.type,
+      x:rnd(76,W-76),y:rnd(258,468),taken:false,ph:Math.random()*6.28});
+  }
+  return items;
+}
+function inventoryText(){
+  const parts=[];
+  for(const d of ITEM_TYPES){
+    const c=d.type==='lantern'||d.type==='swap'?0:(buffs.you[d.type]||0);
+    if(c>0)parts.push(d.icon+' '+t(d.key)+(c>1?'×'+c:''));
+  }
+  return parts.length?parts.join(' · '):t('itemsNone');
+}
+function updateItemUI(){
+  const el=$('itemPill');if(el)el.textContent=t('itemsPill',inventoryText());
+}
+function crowdCheer(level){
+  crowdExcite=Math.max(crowdExcite,level||1.6);
+  if(level>=2)cheerSound();
+}
+function burstConfetti(cx,cy,n){
+  const cols=['#ffd166','#ff8a93','#9fd8ff','#a3e635','#ff9d2e','#c77dff'];
+  for(let i=0;i<(n||60);i++){
+    const a=Math.random()*6.28,v=60+Math.random()*190;
+    particles.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-130,
+      life:.9+Math.random()*.9,confetti:true,rot:Math.random()*6.28,
+      vr:(Math.random()-.5)*14,color:cols[i%cols.length]});
+  }
+}
+function applyItem(who,type,stone){
+  const def=itemDef(type);if(!def)return false;
+  if(type==='lantern'){
+    endBonus[who]+=1;
+    if(who==='you')morale=clamp(morale+10,0,100);
+    crowdCheer(2.2);burstConfetti(house.x,house.y,46);
+  }else if(type==='swap'){
+    const mine=bestOf(who),theirs=bestOf(who==='you'?'ai':'you');
+    if(mine&&theirs){
+      const tx=mine.x,ty=mine.y;mine.x=theirs.x;mine.y=theirs.y;theirs.x=tx;theirs.y=ty;
+      burst(mine.x,mine.y,18);burst(theirs.x,theirs.y,18);
+    }else if(who==='you')morale=clamp(morale+6,0,100);
+    crowdCheer(2);
+  }else if(type==='shield'||type==='glue'){
+    const target=bestOf(who);
+    if(target&&target!==stone)target[type==='shield'?'shielded':'glued']=true;
+    else buffs[who][type]++;
+  }else{
+    buffs[who][type]++;   // magnet / blast：下一投生效
+  }
+  commentarySay(t('itemPickup',who==='you'?t('youGrab'):t('aiGrab'),def.icon+' '+t(def.key),t(def.fx)));
+  if(who==='you')captainSay(t(def.fx),2200);
+  burst(stone?stone.x:house.x,stone?stone.y:house.y,20);
+  crowdCheer(1.4);
+  updateItemUI();updateSkillUI();
+  return true;
+}
+function checkItemPickup(s){
+  if(!s.moving)return;
+  for(const it of items){
+    if(it.taken)continue;
+    if(Math.hypot(s.x-it.x,s.y-it.y)<R+20){
+      it.taken=true;applyItem(s.who,it.type,s);
+    }
+  }
+  items=items.filter(i=>!i.taken);
+}
+/* 团队操作：左右扫修正弧线 / 喊话时机 / 投手节奏 */
+function sweepSide(){return (sweepR?1:0)-(sweepL?1:0)}
+function sweepBendAccel(side){return side*30}   // px/s^2 横向修正
+function callJudge(pos){return pos>=.41&&pos<=.59}
+function judgeCall(){
+  if(!call.active)return false;
+  call.active=false;
+  const ok=callJudge(call.pos);
+  if(ok){
+    call.boostT=2.6;morale=clamp(morale+6,0,100);
+    captainSay(t('callPerfect'),2400);commentarySay(t('callComm'));
+    crowdCheer(2.4);burstConfetti(W/2,120,40);
+  }else{
+    call.freezeT=1.3;morale=clamp(morale-3,0,100);
+    captainSay(t('callMiss'),2000);groanSound();
+  }
+  updateSkillUI();
+  return ok;
+}
+function rhythmSyncAt(phase01){   // 0..1 相位，0.5 为绿区中心
+  return clamp(1-Math.abs(phase01-.5)*2.2,0,1);
+}
+function itemLegendHTML(){
+  return '<p style="margin:8px 0 0;font-weight:800;color:#ffd166">'+t('itemLegendTitle')+'</p>'+
+    '<div class="itemLegend">'+ITEM_TYPES.map(d=>'<span>'+d.icon+' '+t(d.key)+'</span>').join('')+'</div>'+
+    '<p style="font-size:12.5px;opacity:.92;margin:6px 0 0">'+t('menuItems')+'</p>';
+}
+
+/* ---------- [4] 冰况：每局读冰 ---------- */
+const ICE_TYPES=[
+ {name:'标准冰',nameEn:'Standard ice',icon:'🧊',friction:90,curl:1,desc:'冰速正常，按平时力度投',descEn:'Normal speed — throw your usual weight'},
+ {name:'快冰',nameEn:'Fast ice',icon:'⚡',friction:70,curl:.82,desc:'冰面极滑！同样力度多滑一大截，收着点投',descEn:'Very slick! Same weight runs much farther — ease off'},
+ {name:'慢冰',nameEn:'Slow ice',icon:'🐌',friction:112,curl:1.12,desc:'冰面发涩吃力，力度要比平时大一号',descEn:'Heavy and grabby — throw a full weight heavier'},
+ {name:'大弧线冰',nameEn:'Big-curl ice',icon:'🌀',friction:88,curl:1.6,desc:'旋转弧线特别弯，绕防守神器，瞄准要留提前量',descEn:'Stones curl hard — great for bending around guards, aim wide'},
+ {name:'微霜冰',nameEn:'Frosty ice',icon:'❄️',friction:100,curl:1.25,desc:'表面结霜，壶会越滑越涩，扫冰效果更明显',descEn:'Frost on the surface — stones slow late, sweeping matters more'},
+];
+let ice=ICE_TYPES[0];
+function pickIce(){
+  ice=endNum===1&&mode==='quick'?ICE_TYPES[0]:ICE_TYPES[Math.floor(Math.random()*ICE_TYPES.length)];
+  $('icePill').textContent=t('icePill',ice.icon,iceName(),ice.friction);
+  return ice;
+}
+
+/* ---------- [2] 音效引擎：WebAudio 全合成 ---------- */
+let AC=null,muted=false,frictionGain=null,frictionFilter=null,sweepGain=null,lastClick=0,heartT=0;
+function audioInit(){
+  if(AC||muted)return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    const len=AC.sampleRate*1.2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const mkNoise=(type,freq)=>{
+      const src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+      const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;
+      const g=AC.createGain();g.gain.value=0;
+      src.connect(f).connect(g).connect(AC.destination);src.start();
+      return{f,g};
+    };
+    const fr=mkNoise('bandpass',700);frictionFilter=fr.f;frictionGain=fr.g;   // 冰面摩擦
+    const sw=mkNoise('highpass',2600);sweepGain=sw.g;                          // 扫冰沙沙
+  }catch(e){AC=null}
+}
+function tone(freq,dur,vol,type,slideTo){
+  if(!AC||muted)return;
+  try{
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(freq,AC.currentTime);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,AC.currentTime+dur);
+    g.gain.setValueAtTime(vol,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+dur);
+    o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+dur+.02);
+  }catch(e){}
+}
+function clickSound(vol){                       // 壶间碰撞：脆响+低 thud
+  const now=performance.now();if(now-lastClick<70)return;lastClick=now;
+  tone(1900+Math.random()*600,.09,clamp(vol,0,.22),'triangle');
+  tone(150,.13,clamp(vol*.9,0,.2),'sine',70);
+}
+function cheerSound(){                          // 得分欢呼：噪声涌起+上行音阶
+  if(!AC||muted)return;
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.32,.11,'triangle'),i*105));
+}
+function groanSound(){tone(392,.3,.09,'triangle',330);setTimeout(()=>tone(330,.42,.09,'triangle',262),150)}
+function heartbeat(){tone(58,.16,.32,'sine',42);setTimeout(()=>tone(52,.13,.22,'sine',40),190)}
+function audioFrame(dt){
+  if(!AC)return;
+  const sp=stones.reduce((m,s)=>s.moving?Math.max(m,Math.hypot(s.vx,s.vy)):m,0);
+  const target=muted?0:clamp(sp/900,0,.16);
+  frictionGain.gain.setTargetAtTime(target,AC.currentTime,.06);
+  frictionFilter.frequency.setTargetAtTime(420+sp*1.5,AC.currentTime,.06);
+  const sw=stones.some(s=>sweepActive(s));
+  sweepGain.gain.setTargetAtTime(muted||!sw?0:.07,AC.currentTime,.05);
+  if(lastRock&&phase==='roll'&&sp>8){heartT-=dt;if(heartT<=0){heartbeat();heartT=.92}}
+}
+$('muteBtn').onclick=()=>{
+  muted=!muted;
+  $('muteBtn').textContent=muted?t('soundOff'):t('soundOn');
+  if(!muted)audioInit();
+};
+
+/* ---------- [3] 镜头：跟随滑行 + 营垒特写 ---------- */
+let cam={x:W/2,y:H/2,z:1};
+function updateCamera(dt){
+  let tx=W/2,ty=H/2,tz=1;
+  if(phase==='roll'){
+    const mv=stones.filter(s=>s.moving).sort((a,b)=>Math.hypot(b.vx,b.vy)-Math.hypot(a.vx,a.vy))[0];
+    if(mv){
+      if(mv.y>430){tz=1.28;tx=mv.x;ty=mv.y-70}
+      else if(mv.y>house.y+170){tz=1.45;tx=mv.x*.6+house.x*.4;ty=mv.y-90}
+      else{tz=1.68;tx=mv.x*.45+house.x*.55;ty=mv.y*.4+house.y*.6}   // 进营特写
+    }
+  }else if(phase==='endScore'||phase==='over'){tz=1.5;tx=house.x;ty=house.y+30}
+  const hw=W/(2*tz),hh=H/(2*tz);
+  tx=clamp(tx,hw,W-hw);ty=clamp(ty,hh-40,H-hh+40);
+  const k=1-Math.exp(-dt*3.2);
+  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;cam.z+=(tz-cam.z)*k;
+}
+
+/* ---------- [5] 队长喊话 / 解说字幕 ---------- */
+let captainTimer=null,commentaryTimer=null;
+function captainSay(text,ms){
+  const el=$('captain');el.textContent=t('skipPrefix')+text;el.classList.add('show');
+  clearTimeout(captainTimer);captainTimer=setTimeout(()=>el.classList.remove('show'),ms||2600);
+}
+function commentarySay(text,ms){
+  const el=$('commentary');el.textContent='🎙️ '+text;el.classList.add('show');
+  clearTimeout(commentaryTimer);commentaryTimer=setTimeout(()=>el.classList.remove('show'),ms||3400);
+}
+
+
+/* ---------- 界面 ---------- */
+function say(s){$('msg').textContent=s}
+function dots(n){return '●'.repeat(n)+'○'.repeat(Math.max(0,(tiebreak?1:6)-n))}
+function tourneyText(){
+  if(mode==='tourney')return t('tourneyVs',OPPONENTS.map((o,i)=>i<unlocked?'●':(i===oppIdx?'◐':'○')).join(''),opponent().icon,oppName(opponent()));
+  return t('tourneyBase',OPPONENTS.map((o,i)=>i<unlocked?'●':'○').join(''))+(unlocked>=3?t('championTag'):'');
+}
+function hud(){
+  const turnEl=$('turn');
+  if(phase==='menu')turnEl.textContent=t('ready');
+  else if(phase==='over')turnEl.textContent=t('matchOver');
+  else if(phase==='endScore')turnEl.textContent=t('endOver',endNum);
+  else turnEl.textContent=(tiebreak?t('tiebreakTag'):t('endTag',endNum))+' · '+
+    (turn==='you'?t('yourTurn'):t('oppTurn',oppName(opponent())))+(hammer===turn?t('hammerTag'):'');
+  turnEl.classList.toggle('hot',phase==='aim'&&turn==='you');
+  $('left').textContent=t('stonesLeft',dots(left.you),oppName(opponent()),dots(left.ai));
+  for(let i=0;i<3;i++){
+    $('e'+i+'y').textContent=ends[i]?ends[i].you:'–';
+    $('e'+i+'a').textContent=ends[i]?ends[i].ai:'–';
+  }
+  $('totY').textContent=total.you;$('totA').textContent=total.ai;
+  $('nameYou').innerHTML='<span class="dotR">●</span> '+t('you')+(hammer==='you'?' 🔨':'');
+  $('nameAi').innerHTML='<span class="dotY">●</span> '+opponent().icon+' '+oppName(opponent())+(hammer==='ai'?' 🔨':'');
+  $('tourneyPill').textContent=tourneyText();
+  if(phase==='aim'&&turn==='you')showTactic();else $('tactic').className='hidden';
+  updateItemUI();
+  updateSkillUI();
+}
+function showCard(html,bottom){
+  const ov=$('overlay');ov.className=bottom?'bottom':'';
+  $('card').innerHTML=html;
+}
+function hideCard(){$('overlay').className='hidden'}
+
+/* ---------- [6] 战术卡：队长建议 ---------- */
+const bestOf=who=>stones.filter(s=>s.who===who&&dist(s,house)<house.r+R)
+                        .sort((a,b)=>dist(a,house)-dist(b,house))[0]||null;
+function guardBlocking(t){
+  return stones.some(s=>s!==t&&s.y>t.y+26&&s.y<HOG+46&&Math.abs(s.x-t.x)<36);
+}
+function powerFor(tx,ty,mul){
+  const d=Math.hypot(tx-start.x,ty-start.y);
+  return clamp((Math.sqrt(2*ice.friction*d)*(mul||1.02)-160)/280,0.05,1);
+}
+function computeTactic(){
+  const mine=bestOf('you'),theirs=bestOf('ai');
+  const iLead=mine&&(!theirs||dist(mine,house)<dist(theirs,house));
+  const theyLead=theirs&&(!mine||dist(theirs,house)<dist(mine,house));
+  const lastMine=left.you===1,lastOverall=left.you+left.ai===1;
+  let tc;
+  const inHouseCount=stones.filter(v=>dist(v,house)<house.r+R).length;
+  const crowded=inHouseCount>=5;
+  const grabbable=items.find(i=>i.type==='blast'||i.type==='swap'||i.type==='magnet')||items[0];
+  if(crowded&&buffs.you.blast>0){
+    tc={type:'blast',label:t('tacBlast'),tx:house.x,ty:house.y,mul:1.22,spin:0,reason:t('tacBlastR')};
+  }else if(crowded&&grabbable){
+    const d=itemDef(grabbable.type);
+    tc={type:'item',label:t('tacGrabItem',d.icon+' '+t(d.key)),tx:grabbable.x,ty:grabbable.y-6,mul:1.12,spin:0,
+       reason:t('tacGrabItemR',d.icon+' '+t(d.key))};
+  }else if(crowded&&buffs.you.glue>0){
+    tc={type:'glue',label:t('tacGlue'),tx:house.x+rnd(-24,24),ty:house.y+rnd(-16,20),mul:1.02,spin:rnd(-.4,.4),reason:t('tacGlueR')};
+  }else if(theyLead&&lastOverall&&hammer==='you'&&endNum<3&&!mine&&dist(theirs,house)>40){
+    tc={type:'clear',label:t('tacClear'),tx:house.x,ty:house.y,mul:1.5,spin:0,
+       reason:t('tacClearR')};
+  }else if(theyLead&&guardBlocking(theirs)){
+    tc={type:'freeze',label:t('tacFreeze'),tx:theirs.x,ty:theirs.y-2*R-2,mul:1.0,spin:theirs.x<house.x?.5:-.5,
+       reason:t('tacFreezeR')};
+  }else if(theyLead&&dist(theirs,house)<70&&throwIndex>=4){
+    tc={type:'takeout',label:t('tacTakeout'),tx:theirs.x,ty:theirs.y,mul:1.3,spin:0,
+       reason:t('tacTakeoutR')};
+  }else if(iLead&&left.you>1){
+    tc={type:'guard',label:t('tacGuard'),tx:mine.x*.55+house.x*.45,ty:house.y+house.r+34,mul:.92,spin:0,
+       reason:t('tacGuardR')};
+  }else if(throwIndex<2&&hammer!=='you'){
+    tc={type:'guard',label:t('tacCenterGuard'),tx:house.x,ty:house.y+house.r+36,mul:.92,spin:0,
+       reason:t('tacCenterGuardR')};
+  }else if(lastMine&&hammer==='you'){
+    tc={type:'draw',label:t('tacButton'),tx:house.x+rnd(-16,16),ty:house.y+rnd(-12,14),mul:1.02,spin:rnd(-.5,.5),
+       reason:t('tacButtonR')};
+  }else{
+    tc={type:'draw',label:t('tacDraw'),tx:house.x+rnd(-30,30),ty:house.y+rnd(-24,28),mul:1.02,spin:rnd(-.6,.6),
+       reason:t('tacDrawR')};
+  }
+  tc.power=powerFor(tc.tx,tc.ty,tc.mul);
+  return tc;
+}
+function showTactic(){
+  tactic=computeTactic();
+  const el=$('tactic');el.className='';
+  el.innerHTML=t('tacticHead',tactic.label,tactic.reason,Math.round(tactic.power*100),ice.icon,iceName())+
+    '<br>🎯 '+t('accHint',Math.round(effAcc()),(accuracyDevMax()*57.3).toFixed(1),morale);
+  $('adoptBtn').onclick=()=>{
+    aim={x:tactic.tx,y:tactic.ty};
+    $('spin').value=Math.round(tactic.spin*40);
+    suggestedPower=tactic.power;
+    captainSay(t('adoptSay',tactic.label));
+    say(t('adoptMsg',tactic.label,Math.round(tactic.power*100)));
+  };
+}
+
+/* ---------- [7] 比赛流程 ---------- */
+const firstThrower=()=>hammer==='you'?'ai':'you';
+function startMatch(selMode,selOpp){
+  mode=selMode||'quick';
+  if(mode==='tourney'){oppIdx=clamp(selOpp!=null?selOpp:Math.min(unlocked,2),0,2);
+    $('diff').value=OPPONENTS[oppIdx].diff}
+  seq++;ends=[];total={you:0,ai:0};endNum=1;hammer='you';tiebreak=false;
+  morale=50;powerSweepT=0;powerSweepCd=0;skipShotUsed=false;skipShotArmed=false;
+  buffs={you:{magnet:0,blast:0,shield:0,glue:0},ai:{magnet:0,blast:0,shield:0,glue:0}};
+  sweepL=sweepR=false;call={active:false,pos:0,dir:1,shown:false,boostT:0,freezeT:0};
+  startEnd();
+  commentarySay(mode==='tourney'
+    ?t('tourneyIntro',opponent().icon,oppName(opponent()),oppTitle(opponent()),oppStyle(opponent()))
+    :t('quickIntro'));
+  say(t('matchStart',oppName(opponent()),ice.icon,iceName(),iceDesc()));
+}
+function startEnd(){
+  stones=[];particles=[];scoringStones=[];throwIndex=0;
+  left={you:6,ai:6};turn=firstThrower();phase='aim';
+  powerSweepCd=Math.max(0,powerSweepCd-1);powerSweepT=0;
+  stamina=100;sweeping=false;sweepL=sweepR=false;charging=false;power=0;suggestedPower=null;lastRock=false;
+  endBonus={you:0,ai:0};bonusClaimed=false;
+  call={active:false,pos:0,dir:1,shown:false,boostT:0,freezeT:0};
+  pickIce();pickEvent();spawnItems();hideCard();hud();updateItemUI();
+  captainSay(t('endStartSkip',endNum,ice.icon,iceName(),iceDesc()),3400);
+  if(festEvent.type!=='none')
+    setTimeout(()=>commentarySay(t('evAnnounce',festEvent.icon+' '+t(festEvent.key),t(festEvent.desc)),4200),900);
+  maybeAI();
+}
+function startTiebreak(){
+  tiebreak=true;stones=[];particles=[];scoringStones=[];throwIndex=0;
+  left={you:1,ai:1};turn=firstThrower();phase='aim';stamina=100;items=[];festEvent=EVENTS[3];endBonus={you:0,ai:0};
+  hideCard();hud();
+  commentarySay(t('tiebreakComm'));
+  say(t('tiebreakMsg',turn==='you'?t('youFirst'):t('oppFirstHammer',oppName(opponent()))));
+  maybeAI();
+}
+function maybeAI(){
+  if(phase!=='aim'||turn!=='ai')return;
+  const my=seq;say(t('oppThinking',oppName(opponent())));
+  setTimeout(()=>{if(my===seq&&phase==='aim'&&turn==='ai')aiThrow()},900);
+}
+function throwStone(who,ang,pow,spin){
+  if(who==='you'){   // 投手准度+士气+助跑节奏配合度影响微偏；队长一投零偏差
+    ang+=(Math.random()*2-1)*accuracyDevMax()*(1.7-pendingSync);
+    pendingSync=1;
+    if(skipShotArmed){skipShotArmed=false;commentarySay(t('skipShotSay'))}
+  }
+  // 自由防守区：前 4 壶快照对方防守壶
+  protectedSnapshot=throwIndex<4
+    ?stones.filter(s=>s.who!==who&&dist(s,house)>=house.r+R&&s.y<HOG&&s.y>house.y)
+           .map(s=>({...s}))
+    :[];
+  for(const s of stones)s.fresh=false;
+  const ns={id:++stoneId,x:start.x,y:start.y,vx:Math.cos(ang)*pow,vy:Math.sin(ang)*pow,
+               spin,who,moving:true,fresh:true,rot:Math.random()*6.28};
+  if(buffs[who].magnet>0){buffs[who].magnet--;ns.magnet=true;
+    if(who==='you')commentarySay(t('magnetOn'))}
+  if(buffs[who].blast>0){buffs[who].blast--;ns.blast=true}
+  stones.push(ns);
+  call={active:false,pos:0,dir:1,shown:false,boostT:0,freezeT:0};
+  sweepL=sweepR=false;updateItemUI();
+  lastRock=(endNum===3||tiebreak)&&(left.you+left.ai===1);
+  left[who]--;throwIndex++;lastThrower=who;phase='roll';collisionsThisThrow=0;
+  if(who==='you'){stamina=100;captainSay(lastRock?t('lastRockSkip'):t('lineGood'))}
+  else if(lastRock)commentarySay(t('lastRockComm',oppName(opponent())));
+  hud();
+}
+function settle(){
+  const fresh=stones.find(s=>s.fresh);
+  // 自由防守区犯规判定
+  if(fresh&&protectedSnapshot.length){
+    const violated=protectedSnapshot.some(p=>{
+      const now=stones.find(s=>s.id===p.id);
+      return !now||now.y>=HOG||dist(now,house)<house.r+R&&false;
+    });
+    if(violated){
+      for(const p of protectedSnapshot){
+        if(!stones.find(s=>s.id===p.id))stones.push({...p,vx:0,vy:0,moving:false,fresh:false});
+      }
+      stones=stones.filter(s=>s!==fresh);
+      commentarySay(t('foulComm'));
+      say(t('foulMsg'));
+      return afterSettle();
+    }
+  }
+  if(fresh&&fresh.y-R>HOG){
+    stones=stones.filter(s=>s!==fresh);
+    say(fresh.who==='you'?t('hogYou',iceName()):t('hogOpp',oppName(opponent())));
+    commentarySay(t('hogComm'));
+  }else if(fresh){
+    const d=dist(fresh,house);
+    if(festEvent.type==='parade'&&!bonusClaimed&&Math.hypot(fresh.x-bonusRing.x,fresh.y-bonusRing.y)<bonusRing.r){
+      bonusClaimed=true;endBonus[fresh.who]+=1;
+      commentarySay(t('bonusGot',fresh.who==='you'?t('youGrab'):t('aiGrab')));
+      crowdCheer(2.2);burstConfetti(fresh.x,fresh.y,44);
+    }
+    if(d<house.r+R){
+      if(buffs[fresh.who].shield>0){buffs[fresh.who].shield--;fresh.shielded=true}
+      if(buffs[fresh.who].glue>0){buffs[fresh.who].glue--;fresh.glued=true}
+      updateItemUI();
+    }
+    if(d<26)crowdCheer(2);
+    if(collisionsThisThrow>0&&d<house.r)commentarySay(t('hitComm'));
+    else if(d<26)commentarySay(t('buttonComm'));
+    else if(d<house.r)commentarySay(t('inHouseComm',fresh.who==='you'?t('yourStone'):t('oppStone')));
+    else if(fresh.y>house.y+house.r&&fresh.y<HOG)commentarySay(t('guardComm'));
+    if(fresh.who==='you')captainSay(d<house.r?t('goodShot'):t('shakeOff'));
+  }
+  afterSettle();
+}
+function afterSettle(){
+  for(const s of stones)s.fresh=false;
+  sweeping=false;sweepL=sweepR=false;call.active=false;lastRock=false;suggestedPower=null;
+  if(left.you===0&&left.ai===0){
+    if(tiebreak)return finishTiebreak();
+    return finishEnd();
+  }
+  turn=turn==='you'?'ai':'you';phase='aim';hud();
+  if(turn==='you')say(t('yourTurnMsg'));
+  maybeAI();
+}
+function scoreCalc(){
+  const inHouse=stones.filter(s=>dist(s,house)<house.r+R)
+                      .sort((a,b)=>dist(a,house)-dist(b,house));
+  if(!inHouse.length)return{winner:null,pts:0,list:[]};
+  const win=inHouse[0].who;let pts=0;const list=[];
+  for(const s of inHouse){if(s.who!==win)break;pts++;list.push(s)}
+  return{winner:win,pts,list};
+}
+function finishEnd(){
+  phase='endScore';
+  let {winner,pts,list}=scoreCalc();
+  scoringStones=list;
+  if(!winner&&endBonus.you!==endBonus.ai){winner=endBonus.you>endBonus.ai?'you':'ai';pts=0}
+  const bonusPts=winner?endBonus[winner]:0;
+  ends.push({you:(winner==='you'?pts:0)+endBonus.you,ai:(winner==='ai'?pts:0)+endBonus.ai});
+  if(winner){total[winner]+=pts+bonusPts;total[winner==='you'?'ai':'you']+=endBonus[winner==='you'?'ai':'you'];
+    hammer=winner==='you'?'ai':'you';
+    morale=clamp(morale+(winner==='you'?12:-10),0,100)}
+  else morale=clamp(morale+(hammer==='you'?2:0),0,100);
+  hud();
+  if(winner==='you'){cheerSound();crowdCheer(2.6);burstConfetti(house.x,house.y-30,90)}
+  else if(winner==='ai'){groanSound();crowdCheer(1.2)}
+  const last=endNum===3;
+  const head=!winner?t('blankHead'):(winner==='you'?t('youWinEnd',endNum):t('oppWinEnd',oppName(opponent()),endNum));
+  const sub=(!winner?t('blankSub'):
+    (winner==='you'?t('youScoreSub',pts+bonusPts):t('oppScoreSub',pts+bonusPts)))+t('moraleNote',morale);
+  commentarySay(t('endComm',head,total.you,total.ai,sub));
+  showCard('<h2>'+head+'</h2><div class="big">'+total.you+' : '+total.ai+'</div><p>'+sub+'</p>'+
+    '<button class="act" id="ovBtn">'+(last?t('finalResult'):t('nextEnd',endNum+1))+'</button>',true);
+  $('ovBtn').onclick=()=>{
+    if(!last){endNum++;startEnd();
+      say(t('endStartMsg',endNum,ice.icon,iceName(),turn==='you'?t('youLeadOff'):t('oppLeadOff',oppName(opponent()))))}
+    else if(total.you===total.ai)startTiebreak();
+    else finishMatch(total.you>total.ai?'you':'ai');
+  };
+  say(t('endSay',head,total.you,total.ai));
+}
+function finishTiebreak(){
+  const best=who=>{const s=stones.filter(v=>v.who===who)
+    .sort((a,b)=>dist(a,house)-dist(b,house))[0];return s?dist(s,house):Infinity};
+  const dy=best('you'),da=best('ai');
+  if(Math.abs(dy-da)<0.5){say(t('tiebreakAgain'));return startTiebreak()}
+  finishMatch(dy<da?'you':'ai',true);
+}
+function finishMatch(winner,byTiebreak){
+  phase='over';hud();
+  if(winner==='you'){cheerSound();crowdCheer(3);burstConfetti(W/2,150,130)}else groanSound();
+  let extra='',btns='<button class="act" id="ovBtn">'+t('playAgain')+'</button>';
+  if(mode==='tourney'&&winner==='you'){
+    if(oppIdx>=unlocked&&unlocked<3){
+      unlocked=oppIdx+1;
+      try{localStorage.setItem('iceLanternUnlocked',String(unlocked))}catch(e){}
+    }
+    if(oppIdx<2){extra=t('unlockNext',OPPONENTS[oppIdx+1].icon,oppName(OPPONENTS[oppIdx+1]),oppTitle(OPPONENTS[oppIdx+1]));
+      btns='<button class="act" id="ovNext">'+t('challengeNext',oppName(OPPONENTS[oppIdx+1]))+'</button> '+btns}
+    else extra=t('championLine');
+    squadStats={acc:Math.min(99,squadStats.acc+2),sweep:Math.min(99,squadStats.sweep+2),stam:Math.min(99,squadStats.stam+2)};
+    try{localStorage.setItem('iceLanternSquad',JSON.stringify(squadStats))}catch(e){}
+    extra+=t('growthLine',squadStats.acc,squadStats.sweep,squadStats.stam);
+  }
+  if(mode==='tourney'&&winner!=='you')extra=t('tourneyOut');
+  showCard('<h2>'+(winner==='you'?t('youWin'):t('oppWin',oppName(opponent())))+'</h2>'+
+    '<div class="big">'+total.you+' : '+total.ai+'</div>'+
+    '<p class="tprog">'+tourneyText()+'</p>'+
+    rosterHTML()+
+    '<p>'+(byTiebreak?t('tiebreakNote'):'')+
+    (winner==='you'?t('winNote'):t('loseNote'))+'</p>'+extra+
+    '<div class="row">'+btns+'</div>',true);
+  $('ovBtn').onclick=()=>startMatch(mode,oppIdx);
+  const nb=$('ovNext');if(nb)nb.onclick=()=>startMatch('tourney',oppIdx+1);
+  commentarySay(winner==='you'?t('winComm'):t('loseComm',oppName(opponent())));
+  say(winner==='you'?t('winSay',total.you,total.ai):t('loseSay',total.you,total.ai));
+  hud();
+}
+
+/* ---------- [8] AI 战术：会算后手价值 ---------- */
+function aiPlan(){
+  const diff=opponent().diff;
+  const strat={easy:.25,normal:.62,hard:.94}[diff];
+  const mine=bestOf('ai'),yours=bestOf('you');
+  const draw=(tx,ty,label,mul)=>({tx,ty,mul:mul||1.02,spin:rnd(-.7,.7),label});
+  const guard=label=>draw(house.x+rnd(-26,26),house.y+house.r+rnd(26,44),label||t('aiGuard',oppName(opponent())),.92);
+  const centerDraw=label=>draw(house.x+rnd(-30,30),house.y+rnd(-26,30),label||t('aiDraw',oppName(opponent())));
+  const aiHammer=hammer==='ai',lastAi=left.ai===1,lastOverall=left.you+left.ai===1;
+  const inHouseCount=stones.filter(v=>dist(v,house)<house.r+R).length;
+  if(inHouseCount>=5&&buffs.ai.blast>0&&Math.random()<strat)
+    return draw(house.x,house.y,t('aiTakeout',oppName(opponent())),1.22);
+  const prize=items.filter(i=>i.type==='blast'||i.type==='swap'||i.type==='magnet')
+                   .sort((a,b)=>b.y-a.y)[0]||items[0];
+  if(prize&&Math.random()<strat*.8&&!(lastAi&&aiHammer)){
+    const d=itemDef(prize.type);
+    return draw(prize.x,prize.y-4,t('aiItem',oppName(opponent()),d.icon+' '+t(d.key)),1.14);
+  }
+
+  // 后手算计：最后一壶、有后手、只能拿 1 分且非末局 → 打空局保后手
+  if(lastOverall&&aiHammer&&endNum<3&&yours&&!mine&&dist(yours,house)>42&&Math.random()<strat)
+    return draw(house.x,house.y,t('aiBlank',oppName(opponent())),1.52);
+  // 后手最后一壶争 2 分：已有得分壶，再贴一颗
+  if(lastAi&&aiHammer&&mine&&(!yours||dist(mine,house)<dist(yours,house))&&Math.random()<strat)
+    return draw(house.x+rnd(-44,44),house.y+rnd(-30,36),t('aiTwo',oppName(opponent())));
+  // 无后手：逼对方只拿 1 分——优先打掉你的第二颗
+  if(!aiHammer&&yours&&mine&&dist(yours,house)<dist(mine,house)&&throwIndex>=4&&Math.random()<strat&&!guardBlocking(yours))
+    return{tx:yours.x,ty:yours.y,mul:1.3,spin:rnd(-.3,.3),label:t('aiForceOne',oppName(opponent()))};
+
+  if(yours&&(!mine||dist(yours,house)<dist(mine,house))){
+    if(Math.random()<strat&&dist(yours,house)<66&&throwIndex>=4&&!guardBlocking(yours))
+      return{tx:yours.x,ty:yours.y,mul:1.28,spin:rnd(-.3,.3),label:t('aiTakeout',oppName(opponent()))};
+    if(Math.random()<strat&&guardBlocking(yours))
+      return draw(yours.x,yours.y-2*R-2,t('aiFreeze',oppName(opponent())),1.0);
+    if(Math.random()<strat){
+      const side=yours.x<=house.x?1:-1;
+      return draw(house.x+side*rnd(14,34),house.y+rnd(-18,22),t('aiAround',oppName(opponent())));
+    }
+    return centerDraw();
+  }
+  if(mine&&(!yours||dist(mine,house)<dist(yours,house))){
+    if(left.ai>1&&Math.random()<strat)
+      return draw(mine.x*.55+house.x*.45+rnd(-12,12),house.y+house.r+rnd(26,42),t('aiGuardScore',oppName(opponent())),.92);
+    return draw(house.x+rnd(-38,38),house.y+rnd(-20,34),t('aiAdd',oppName(opponent())));
+  }
+  if(left.ai>=5&&Math.random()<strat*.85)return guard();
+  return centerDraw();
+}
+function aiThrow(){
+  const diff=opponent().diff;
+  const errA={easy:.026,normal:.013,hard:.005}[diff];
+  const errP={easy:.1,normal:.052,hard:.028}[diff];
+  const p=aiPlan();
+  const d=Math.hypot(p.tx-start.x,p.ty-start.y);
+  const ang=Math.atan2(p.ty-start.y,p.tx-start.x)+(Math.random()*2-1)*errA-p.spin*.01*ice.curl;
+  const pow=Math.sqrt(2*ice.friction*d)*p.mul*(1+(Math.random()*2-1)*errP);
+  aiSweepT=(p.mul<1.1&&Math.random()<.55)?.9:0;
+  say(p.label);
+  commentarySay(t('aiComm',p.label,iceName()));
+  throwStone('ai',ang,pow,p.spin);
+}
+
+/* ---------- [9] 物理 ---------- */
+function sweepActive(s){
+  if(!s.moving)return false;
+  if(s.who==='you')return sweeping&&lastThrower==='you'&&stamina>0&&call.freezeT<=0;
+  return aiSweepT>0&&lastThrower==='ai';
+}
+function step(dt){
+  const sub=Math.max(1,Math.ceil(dt/0.004)),h=dt/sub;
+  for(let k=0;k<sub;k++){
+    for(const s of stones){
+      if(!s.moving)continue;
+      const sp=Math.hypot(s.vx,s.vy);
+      if(sp<5){s.vx=s.vy=0;s.moving=false;continue}
+      const sw=sweepActive(s);
+      const curl=s.spin*13*ice.curl*(60/Math.max(sp,60))*(sw?.3:1);
+      const px=-s.vy/sp,py=s.vx/sp;
+      s.vx+=px*curl*h;s.vy+=py*curl*h;
+      if(festEvent.type==='wind')s.vx+=windDir*17*h;              // 阵风吹偏
+      if(s.magnet&&s.y<HOG+90){                                    // 磁石吸附圆心
+        const dx=house.x-s.x,dy=house.y-s.y,dd=Math.hypot(dx,dy)||1;
+        s.vx+=dx/dd*46*h;s.vy+=dy/dd*46*h;
+      }
+      if(sw&&s.who==='you')s.vx+=sweepBendAccel(sweepSide())*h;    // 左右扫修正弧线
+      let swMul=!sw?1:(s.who==='you'
+        ?(powerSweepT>0?0.32:sweepMulFor(stamina)*(1-(squadStats.sweep-70)*0.002))
+        :0.62);
+      if(sw&&s.who==='you'&&call.boostT>0)swMul*=.5;               // 喊话爆发
+      if(sw&&s.who==='you'&&sweepL&&sweepR)swMul*=.82;             // 双人齐扫更远
+      const inCrack=festEvent.type==='crack'&&s.x>crackZone.x&&s.x<crackZone.x+crackZone.w
+        &&s.y>crackZone.y&&s.y<crackZone.y+crackZone.h;
+      const ns=Math.max(0,sp-ice.friction*swMul*(inCrack?2.3:1)*h);
+      s.vx*=ns/sp;s.vy*=ns/sp;
+      s.x+=s.vx*h;s.y+=s.vy*h;s.rot+=s.spin*h*1.6;checkItemPickup(s);
+      if(s.x<6||s.x>W-6||s.y<22||s.y>H-6){s.out=true;s.moving=false;s.vx=s.vy=0}
+    }
+    for(let i=0;i<stones.length;i++)for(let j=i+1;j<stones.length;j++){
+      const a=stones[i],b=stones[j];if(a.out||b.out)continue;
+      let dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy);
+      if(d>0&&d<2*R){
+        dx/=d;dy/=d;const ov=(2*R-d)/2;
+        const aFixed=a.glued||a.shielded,bFixed=b.glued||b.shielded;
+        if(aFixed&&!bFixed){b.x+=dx*ov*2;b.y+=dy*ov*2}
+        else if(bFixed&&!aFixed){a.x-=dx*ov*2;a.y-=dy*ov*2}
+        else{a.x-=dx*ov;a.y-=dy*ov;b.x+=dx*ov;b.y+=dy*ov}
+        const va=a.vx*dx+a.vy*dy,vb=b.vx*dx+b.vy*dy,diff=va-vb;
+        if(diff>0){
+          const imp=diff*.95;
+          const blastStone=a.blast?a:(b.blast?b:null);
+          if(blastStone&&diff>34){
+            blastStone.blast=false;
+            for(const o of stones){
+              if(o===blastStone||o.out)continue;
+              const ox=o.x-blastStone.x,oy=o.y-blastStone.y,od=Math.hypot(ox,oy);
+              if(od<118&&od>0){const f=(118-od)*3.4;o.vx+=ox/od*f;o.vy+=oy/od*f;o.moving=true}
+            }
+            burst(blastStone.x,blastStone.y,42);burstConfetti(blastStone.x,blastStone.y,26);
+            shake=7;clickSound(.24);crowdCheer(2.4);
+            commentarySay(t('blastBoom'));
+            if(navigator.vibrate)navigator.vibrate(60);
+          }
+          if(aFixed&&!bFixed){
+            b.vx+=imp*1.7*dx;b.vy+=imp*1.7*dy;b.moving=true;
+            if(a.shielded){a.shielded=false;commentarySay(t('shieldBlock'));updateItemUI()}
+            else commentarySay(t('glueBlock'));
+            crowdCheer(1.8);
+          }else if(bFixed&&!aFixed){
+            a.vx-=imp*1.7*dx;a.vy-=imp*1.7*dy;a.moving=true;
+            if(b.shielded){b.shielded=false;commentarySay(t('shieldBlock'));updateItemUI()}
+            else commentarySay(t('glueBlock'));
+            crowdCheer(1.8);
+          }else{
+            a.vx-=imp*dx;a.vy-=imp*dy;b.vx+=imp*dx;b.vy+=imp*dy;
+            a.moving=b.moving=true;
+          }
+          b.spin*=.4;a.spin*=.7;
+          if(diff>55){
+            collisionsThisThrow++;
+            burst((a.x+b.x)/2,(a.y+b.y)/2,Math.min(16,diff/9));
+            shake=Math.min(5,diff/38);clickSound(diff/620);
+            if(navigator.vibrate)navigator.vibrate(24);
+          }
+        }
+      }
+    }
+    stones=stones.filter(s=>!s.out);
+  }
+  if(phase==='roll'&&!stones.some(s=>s.moving))settle();
+}
+function burst(bx,by,n){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.28,v=40+Math.random()*130;
+    particles.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.45+Math.random()*.3});
+  }
+}
+function preview(ang,pow,spin){
+  let px=start.x,py=start.y,vx=Math.cos(ang)*pow,vy=Math.sin(ang)*pow;
+  const pts=[{x:px,y:py}];let hit=null;
+  for(let t=0;t<7;t+=.03){
+    const sp=Math.hypot(vx,vy);if(sp<5)break;
+    const curl=spin*13*ice.curl*(60/Math.max(sp,60));
+    vx+=(-vy/sp)*curl*.03;vy+=(vx/sp)*curl*.03;
+    const ns=Math.max(0,sp-ice.friction*.03);vx*=ns/sp;vy*=ns/sp;
+    px+=vx*.03;py+=vy*.03;pts.push({x:px,y:py});
+    if(px<6||px>W-6||py<22)break;
+    for(const s of stones)if(Math.hypot(px-s.x,py-s.y)<2*R){hit={x:px,y:py};t=99;break}
+  }
+  return{pts,hit,end:{x:px,y:py}};
+}
+
+/* ---------- [10] 绘制：冰灯冰雪节 + 电视直播 ---------- */
+function drawStone(cx,cy,who,rot,glow){
+  x.save();
+  if(glow){x.beginPath();x.arc(cx,cy,R+6+Math.sin(performance.now()/180)*2.5,0,7);
+    x.strokeStyle='rgba(255,209,102,.95)';x.lineWidth=3.5;x.stroke()}
+  x.beginPath();x.ellipse(cx,cy+5,R,R*.42,0,0,7);x.fillStyle='rgba(28,40,90,.3)';x.fill();
+  const g=x.createRadialGradient(cx-6,cy-7,3,cx,cy,R);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#dde5ee');g.addColorStop(.82,'#93a7ba');g.addColorStop(1,'#6d8299');
+  x.beginPath();x.arc(cx,cy,R,0,7);x.fillStyle=g;x.fill();
+  x.strokeStyle='#54687c';x.lineWidth=1.5;x.stroke();
+  x.beginPath();x.arc(cx,cy,R*.62,0,7);
+  x.fillStyle=who==='you'?'#d64550':'#f2b705';x.fill();
+  x.strokeStyle='rgba(0,0,0,.2)';x.lineWidth=1;x.stroke();
+  x.beginPath();x.arc(cx-5,cy-6,4.5,0,7);x.fillStyle='rgba(255,255,255,.75)';x.fill();
+  x.translate(cx,cy);x.rotate(rot||0);
+  x.fillStyle='rgba(255,255,255,.96)';
+  x.beginPath();x.roundRect(-9,-3,18,6,3);x.fill();
+  x.fillStyle='rgba(0,0,0,.16)';x.beginPath();x.roundRect(-9,1,18,2.4,1.2);x.fill();
+  x.restore();
+}
+function drawLantern(lx,ly,s,sway){
+  x.save();x.translate(lx+Math.sin(performance.now()/900+sway)*3,ly);
+  x.strokeStyle='rgba(255,209,102,.8)';x.lineWidth=1.6;
+  x.beginPath();x.moveTo(0,-34);x.lineTo(0,-12*s);x.stroke();
+  const g=x.createRadialGradient(0,0,2,0,0,17*s);
+  g.addColorStop(0,'#ffe9a8');g.addColorStop(.55,'#ff9d2e');g.addColorStop(1,'#d64550');
+  x.shadowColor='rgba(255,157,46,.9)';x.shadowBlur=16;
+  x.beginPath();x.ellipse(0,0,14*s,12*s,0,0,7);x.fillStyle=g;x.fill();
+  x.shadowBlur=0;x.strokeStyle='rgba(122,22,34,.7)';x.lineWidth=1.2;
+  for(const k of[-.6,-.3,0,.3,.6]){x.beginPath();x.ellipse(0,0,Math.abs(k)*22*s+2,12*s,0,0,7);x.stroke()}
+  x.fillStyle='#ffd166';x.fillRect(-5*s,-15*s,10*s,4*s);x.fillRect(-5*s,11*s,10*s,4*s);
+  x.strokeStyle='#ffd166';x.beginPath();x.moveTo(0,15*s);x.lineTo(0,24*s);x.stroke();
+  x.restore();
+}
+function drawArena(){
+  // 看台与观众
+  const g=x.createLinearGradient(0,0,0,54);
+  g.addColorStop(0,'#1a1446');g.addColorStop(1,'#3a1a5e');
+  x.fillStyle=g;x.fillRect(-30,-30,W+60,84);
+  for(const c of crowd){
+    const jump=Math.max(0,Math.sin(performance.now()/1000*(2.4+crowdExcite*2.6)+c.x*.05))*(1+crowdExcite*2.4);
+    x.beginPath();x.arc(c.x,c.y+2-jump,c.r,0,7);
+    x.fillStyle=c.c;x.globalAlpha=.85;x.fill();x.globalAlpha=1}
+  // 横幅
+  const bw2=lang==='en'?312:236;
+  x.fillStyle='rgba(214,69,80,.92)';x.beginPath();x.roundRect(W/2-bw2/2,6,bw2,27,8);x.fill();
+  x.strokeStyle='#ffd166';x.lineWidth=1.6;x.stroke();
+  x.fillStyle='#fff7e8';x.font='bold '+(lang==='en'?'14.5px':'16px')+' system-ui';x.textAlign='center';
+  x.fillText(t('banner'),W/2,25);
+  // 两侧看台观众：成排小人跳动挥手，人浪随兴奋度
+  const nowS=performance.now()/1000;
+  for(const side of[-1,1]){
+    x.fillStyle='rgba(26,20,70,.88)';
+    x.fillRect(side<0?-6:W-26,54,32,H-54);
+    x.fillStyle='rgba(214,69,80,.85)';
+    x.fillRect(side<0?-6:W-26,54,32,7);
+    for(let row=0;row<26;row++)for(let col=0;col<2;col++){
+      const fx=side<0?4+col*13:W-20+col*13, fy=78+row*22;
+      const wave=Math.sin(nowS*(2.2+crowdExcite*2.4)-row*.55+col*1.3);
+      const jump=Math.max(0,wave)*(1.2+crowdExcite*2.6);
+      const cols=['#ffd166','#ff8a93','#9fd8ff','#fff7e8','#a3e635','#ff9d2e'];
+      x.fillStyle=cols[(row*2+col+(side>0?3:0))%cols.length];
+      x.beginPath();x.roundRect(fx-4,fy-jump,8,9,3);x.fill();          // 身体
+      x.beginPath();x.arc(fx,fy-5-jump,3.6,0,7);x.fillStyle='#ffd9b3';x.fill(); // 头
+      if(crowdExcite>.4){                                              // 挥手
+        x.strokeStyle=cols[(row+col)%cols.length];x.lineWidth=2;x.lineCap='round';
+        const wa=Math.sin(nowS*9+row)*3;
+        x.beginPath();x.moveTo(fx-3,fy+1-jump);x.lineTo(fx-7,fy-6-jump+wa);
+        x.moveTo(fx+3,fy+1-jump);x.lineTo(fx+7,fy-6-jump-wa);x.stroke();
+      }
+    }
+  }
+  // 闪光灯
+  for(let i=0;i<7;i++){
+    if(Math.random()<.16+crowdExcite*.14){
+      const fx=Math.random()<.5?rnd(2,24):rnd(W-24,W-2),fy=rnd(66,H-30);
+      x.save();x.globalAlpha=rnd(.5,1);x.fillStyle='#fff';
+      x.beginPath();x.arc(fx,fy,rnd(1.6,3.2),0,7);x.fill();
+      x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;
+      x.beginPath();x.moveTo(fx-7,fy);x.lineTo(fx+7,fy);x.moveTo(fx,fy-7);x.lineTo(fx,fy+7);x.stroke();
+      x.restore();
+    }
+  }
+  // 两侧广告牌
+  const boards=[[t('board1'),-1],[t('board2'),1],[t('board3'),-1],[t('board4'),1]];
+  boards.forEach(([txt,side],i)=>{
+    const bx=side<0?2:W-30,by=120+i*128;
+    x.save();x.translate(bx+14,by+52);x.rotate(side<0?-Math.PI/2:Math.PI/2);
+    x.fillStyle=i%2?'rgba(20,80,160,.9)':'rgba(160,30,50,.9)';
+    x.beginPath();x.roundRect(-52,-13,104,26,6);x.fill();
+    x.strokeStyle='rgba(255,209,102,.7)';x.lineWidth=1.2;x.stroke();
+    x.fillStyle='#fff7e8';x.font='bold '+(lang==='en'?'11px':'13px')+' system-ui';x.textAlign='center';
+    x.fillText(txt,0,4.5);x.restore();
+  });
+  // 冰雕
+  x.save();x.globalAlpha=.85;
+  for(const sx of[38,W-38]){
+    const ig=x.createLinearGradient(sx,60,sx,150);
+    ig.addColorStop(0,'rgba(190,235,255,.95)');ig.addColorStop(1,'rgba(90,170,230,.55)');
+    x.fillStyle=ig;x.beginPath();
+    x.moveTo(sx-13,150);x.lineTo(sx-6,92);x.lineTo(sx,66);x.lineTo(sx+7,96);x.lineTo(sx+13,150);x.closePath();x.fill();
+    x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1.2;x.stroke();
+  }
+  x.restore();
+  drawLantern(52,52,1,0);drawLantern(W-52,52,1,2.2);
+  drawLantern(104,40,.72,4.1);drawLantern(W-104,40,.72,1.3);
+}
+
+/* ---------- [10b] 小队小人：队长/投手/扫冰员 ---------- */
+function drawPlayer(px,py,m,opt){
+  opt=opt||{};
+  const now=performance.now()/1000;
+  const run=opt.run?Math.sin(now*(opt.fast?16:10)+(opt.ph||0)):0;
+  const bob=opt.run?Math.abs(Math.sin(now*(opt.fast?16:10)+(opt.ph||0)))*2.4:Math.sin(now*2+(opt.ph||0))*.8;
+  const crouch=opt.crouch?5:0;
+  x.save();x.translate(px,py-bob+crouch);
+  // 影子
+  x.beginPath();x.ellipse(0,17-bob+crouch*-1,11,3.6,0,0,7);x.fillStyle='rgba(28,40,90,.28)';x.fill();
+  // 腿
+  x.strokeStyle='#26355e';x.lineWidth=4;x.lineCap='round';
+  x.beginPath();x.moveTo(0,6);x.lineTo(-4+run*6,16);x.moveTo(0,6);x.lineTo(4-run*6,16);x.stroke();
+  // 身体（队服）
+  x.fillStyle=m.color;x.beginPath();x.roundRect(-7,-8,14,15,5);x.fill();
+  x.fillStyle='rgba(255,255,255,.85)';x.fillRect(-7,-2,14,3);
+  // 手臂：队长挥手 / 扫冰员持帚 / 投手前推
+  x.strokeStyle=m.color;x.lineWidth=3.6;
+  if(opt.wave){
+    const w=Math.sin(now*7+(opt.ph||0))*.7;
+    x.beginPath();x.moveTo(6,-5);x.lineTo(13,-13+w*5);x.stroke();
+    x.beginPath();x.moveTo(-6,-5);x.lineTo(-10,3);x.stroke();
+  }else if(opt.broom){
+    const sw2=Math.sin(now*(opt.fast?22:11)+(opt.ph||0))*7;
+    x.beginPath();x.moveTo(5,-4);x.lineTo(11,4);x.moveTo(-5,-4);x.lineTo(7,7);x.stroke();
+    x.strokeStyle='#8a5a2b';x.lineWidth=2.6;
+    x.beginPath();x.moveTo(13,-3);x.lineTo(6+sw2,17);x.stroke();
+    x.fillStyle=powerSweepT>0&&opt.mine?'#ff8a3c':'#ffd166';
+    x.beginPath();x.roundRect(1+sw2,16,11,4.5,2);x.fill();
+    if(powerSweepT>0&&opt.mine){x.shadowColor='rgba(255,138,60,.95)';x.shadowBlur=13;
+      x.beginPath();x.arc(6+sw2,18,7,0,7);x.fillStyle='rgba(255,170,60,.55)';x.fill();x.shadowBlur=0}
+  }else if(opt.push){
+    x.beginPath();x.moveTo(5,-4);x.lineTo(13,5);x.moveTo(-5,-4);x.lineTo(9,8);x.stroke();
+  }else{
+    x.beginPath();x.moveTo(6,-5);x.lineTo(10,3);x.moveTo(-6,-5);x.lineTo(-10,3);x.stroke();
+  }
+  // 头 + 帽子
+  x.beginPath();x.arc(0,-14,6.4,0,7);x.fillStyle='#ffd9b3';x.fill();
+  x.beginPath();x.arc(0,-15.5,6.4,Math.PI,0);x.fillStyle=m.color;x.fill();
+  x.fillRect(-6.4,-16.5,12.8,2.4);
+  x.restore();
+  // 名字标签
+  x.save();x.font='bold 9.5px system-ui';x.textAlign='center';
+  const label=m.icon+' '+memberName(m);
+  const wdt=((x.measureText&&x.measureText(label)||{}).width||44)+10;
+  x.fillStyle='rgba(10,26,54,.72)';x.beginPath();
+  x.roundRect(px-wdt/2,py-36-bob,wdt,13,6);x.fill();
+  x.fillStyle='#fff7e8';x.fillText(label,px,py-26.5-bob);
+  x.restore();
+}
+function drawSquad(){
+  const moving=stones.filter(s=>s.moving).sort((a,b)=>Math.hypot(b.vx,b.vy)-Math.hypot(a.vx,a.vy))[0];
+  const yourStone=moving&&moving.who==='you'?moving:null;
+  const aiStone=moving&&moving.who==='ai'?moving:null;
+  const sweepingNow=!!stones.find(s=>sweepActive(s));
+  // 我方队长：营边挥手喊话
+  drawPlayer(house.x+122,house.y+16,SQUAD[0],{wave:phase==='roll'||phase==='aim',ph:0,mine:true});
+  // 我方投手：蹲推
+  drawPlayer(start.x-40,start.y+2,SQUAD[1],
+    {crouch:phase==='aim'&&turn==='you',push:charging||(phase==='roll'&&lastThrower==='you'),ph:1.4,mine:true});
+  // 我方扫冰员：跟壶跑动擦冰
+  if(yourStone){
+    drawPlayer(yourStone.x-34,yourStone.y-4,SQUAD[2],{run:true,broom:true,fast:sweepingNow,ph:0,mine:true});
+    drawPlayer(yourStone.x+34,yourStone.y-4,SQUAD[3],{run:true,broom:true,fast:sweepingNow,ph:2.2,mine:true});
+  }else{
+    drawPlayer(start.x+42,start.y+16,SQUAD[2],{broom:true,ph:0,mine:true});
+    drawPlayer(start.x+74,start.y-14,SQUAD[3],{broom:true,ph:2.2,mine:true});
+  }
+  // 对方小队：对面待命/活动
+  drawPlayer(house.x-122,house.y+16,RIVAL_SQUAD[0],{wave:phase==='roll'&&lastThrower==='ai',ph:3});
+  drawPlayer(start.x+118,start.y+34,RIVAL_SQUAD[1],
+    {crouch:phase==='aim'&&turn==='ai',push:phase==='roll'&&lastThrower==='ai',ph:4.4});
+  if(aiStone){
+    drawPlayer(aiStone.x-34,aiStone.y-4,RIVAL_SQUAD[2],{run:true,broom:true,fast:sweepingNow,ph:1});
+    drawPlayer(aiStone.x+34,aiStone.y-4,RIVAL_SQUAD[3],{run:true,broom:true,fast:sweepingNow,ph:3.2});
+  }else{
+    drawPlayer(house.x-76,house.y+house.r+30,RIVAL_SQUAD[2],{broom:true,ph:1});
+    drawPlayer(house.x+76,house.y+house.r+30,RIVAL_SQUAD[3],{broom:true,ph:3.2});
+  }
+}
+
+function draw(){
+  x.clearRect(0,0,W,H);
+  x.save();
+  x.translate(W/2,H/2);x.scale(cam.z,cam.z);x.translate(-cam.x,-cam.y);
+  if(shake>0){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.86;if(shake<.2)shake=0}
+  // 冰面（带反光带）
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#f4faff');g.addColorStop(.5,'#ddefcb');g.addColorStop(1,'#bcdcf5');
+  x.fillStyle=g;x.fillRect(-40,-40,W+80,H+80);
+  x.save();x.globalAlpha=.16;x.fillStyle='#ffffff';
+  for(let i=0;i<4;i++){x.beginPath();
+    x.moveTo(60+i*110,H);x.lineTo(150+i*110,40);x.lineTo(190+i*110,40);x.lineTo(120+i*110,H);x.closePath();x.fill()}
+  x.restore();
+  for(const s of speckles){x.beginPath();x.arc(s.x,s.y,s.r,0,7);
+    x.fillStyle='rgba(110,160,205,'+s.a+')';x.fill()}
+  drawArena();
+  // 赛道线
+  x.strokeStyle='rgba(47,111,180,.55)';x.lineWidth=2.5;
+  x.beginPath();x.moveTo(34,54);x.lineTo(34,H-8);x.moveTo(W-34,54);x.lineTo(W-34,H-8);x.stroke();
+  x.save();x.setLineDash([6,8]);x.strokeStyle='rgba(47,111,180,.3)';x.lineWidth=2;
+  x.beginPath();x.moveTo(W/2,H-46);x.lineTo(W/2,house.y);x.stroke();x.restore();
+  x.strokeStyle='rgba(214,69,80,.8)';x.lineWidth=3;
+  x.beginPath();x.moveTo(34,HOG);x.lineTo(W-34,HOG);x.stroke();
+  x.fillStyle='rgba(214,69,80,.9)';x.font='bold '+(lang==='en'?'10px':'11px')+' system-ui';x.textAlign='left';
+  x.fillText(t('hogLabel'),38,HOG-5);
+  x.strokeStyle='rgba(47,111,180,.5)';x.lineWidth=2;
+  x.beginPath();x.moveTo(34,house.y);x.lineTo(W-34,house.y);x.stroke();
+  x.beginPath();x.moveTo(34,house.y-house.r-14);x.lineTo(W-34,house.y-house.r-14);x.stroke();
+  // 大本营（红金配色呼应冰灯）
+  const rings=[[96,'#2f6fb4'],[64,'#ffffff'],[38,'#d64550'],[14,'#ffd166']];
+  for(const[r,c]of rings){x.beginPath();x.arc(house.x,house.y,r,0,7);x.fillStyle=c;x.fill();
+    x.strokeStyle='rgba(30,70,110,.28)';x.lineWidth=1.5;x.stroke()}
+  x.beginPath();x.arc(house.x,house.y,3.5,0,7);x.fillStyle='#7a1622';x.fill();
+  x.fillStyle='rgba(18,58,94,.6)';x.font='bold 12px system-ui';x.textAlign='center';
+  x.fillText(t('houseLabel'),house.x,house.y-house.r-20);
+  x.fillStyle='#8fb8d8';x.beginPath();x.roundRect(start.x-27,start.y+R+9,54,6,3);x.fill();
+
+  // 瞄准轨迹预览
+  if(phase==='aim'&&turn==='you'){
+    const ang=Math.atan2(aim.y-start.y,aim.x-start.x);
+    const pow=160+(charging?power:(suggestedPower!=null?suggestedPower:.42))*280;
+    const pv=preview(ang,pow,+$('spin').value/40);
+    x.save();x.setLineDash([7,7]);
+    x.strokeStyle=charging?'rgba(214,69,80,.92)':'rgba(214,69,80,.4)';x.lineWidth=3;
+    x.beginPath();pv.pts.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.stroke();
+    x.setLineDash([]);
+    const m=pv.hit||pv.end;
+    x.beginPath();x.arc(m.x,m.y,R,0,7);
+    x.strokeStyle=charging?'rgba(214,69,80,.88)':'rgba(214,69,80,.38)';x.lineWidth=2.5;x.stroke();
+    if(pv.hit){x.fillStyle='rgba(214,69,80,.95)';x.font='bold 13px system-ui';
+      x.fillText(t('hitLabel'),m.x,m.y-R-7)}
+    x.restore();
+    drawStone(start.x,start.y,'you',+$('spin').value/40);
+  }
+  if(phase==='aim'&&turn==='ai')drawStone(start.x,start.y,'ai',0);
+
+  // 灯会事件画面
+  if(festEvent.type==='parade'&&phase!=='menu'){
+    const bx=house.x+Math.sin(performance.now()/1400)*62;
+    bonusRing.x=bx;bonusRing.y=house.y;
+    x.save();
+    x.beginPath();x.arc(bx,house.y,bonusRing.r,0,7);
+    x.strokeStyle=bonusClaimed?'rgba(120,120,120,.5)':'rgba(255,170,40,.95)';
+    x.lineWidth=4;x.setLineDash([9,6]);x.stroke();x.setLineDash([]);
+    x.fillStyle='rgba(255,170,40,.16)';x.fill();
+    x.fillStyle='#a35c00';x.font='bold 12px system-ui';x.textAlign='center';
+    x.fillText('🎪 '+t('bonusRing'),bx,house.y-bonusRing.r-8);
+    x.restore();
+  }
+  if(festEvent.type==='crack'&&phase!=='menu'){
+    x.save();
+    x.fillStyle='rgba(90,140,190,.28)';
+    x.beginPath();x.roundRect(crackZone.x,crackZone.y,crackZone.w,crackZone.h,12);x.fill();
+    x.strokeStyle='rgba(40,90,140,.85)';x.lineWidth=2;x.stroke();
+    x.strokeStyle='rgba(30,70,115,.9)';x.lineWidth=1.6;
+    for(let i=0;i<6;i++){
+      let cx2=crackZone.x+18+i*32,cy2=crackZone.y+8;
+      x.beginPath();x.moveTo(cx2,cy2);
+      for(let k=0;k<4;k++){cx2+=((i+k)%2?13:-11);cy2+=13;x.lineTo(cx2,cy2)}
+      x.stroke();
+    }
+    x.fillStyle='#123a5e';x.font='bold 12px system-ui';x.textAlign='center';
+    x.fillText('🧊 '+t('evCrack'),crackZone.x+crackZone.w/2,crackZone.y-7);
+    x.restore();
+  }
+  if(festEvent.type==='wind'&&phase!=='menu'){
+    x.save();x.fillStyle='#123a5e';x.font='bold 13px system-ui';x.textAlign='center';
+    const arrow=windDir>0?'🌬️ ➤➤➤':'◀◀◀ 🌬️';
+    x.fillText(arrow+' '+t('evWind'),W/2,318);
+    x.strokeStyle='rgba(47,111,180,.65)';x.lineWidth=2.4;x.lineCap='round';
+    for(let i=0;i<5;i++){
+      const wy=336+i*30,off=(performance.now()/9+i*47)%70;
+      const wx=windDir>0?70+off:W-70-off;
+      x.beginPath();x.moveTo(wx,wy);x.lineTo(wx+windDir*34,wy);x.stroke();
+    }
+    x.restore();
+  }
+  // 道具：大图标+发光圈+标签，截图一眼可见
+  for(const it of items){
+    const d=itemDef(it.type),pulse=1+Math.sin(performance.now()/260+it.ph)*.13;
+    x.save();x.translate(it.x,it.y);
+    x.shadowColor=d.color;x.shadowBlur=18;
+    x.beginPath();x.arc(0,0,21*pulse,0,7);
+    x.fillStyle='rgba(255,247,232,.94)';x.fill();
+    x.shadowBlur=0;x.strokeStyle=d.color;x.lineWidth=3.4;x.stroke();
+    x.beginPath();x.arc(0,0,(27+Math.sin(performance.now()/300+it.ph)*3),0,7);
+    x.strokeStyle=d.color;x.globalAlpha=.55;x.lineWidth=2.4;x.stroke();x.globalAlpha=1;
+    x.font='24px system-ui';x.textAlign='center';x.textBaseline='middle';
+    x.fillText(d.icon,0,1);
+    x.font='bold 10.5px system-ui';
+    const lab=t(d.key),lw=(x.measureText(lab).width||40)+12;
+    x.fillStyle='rgba(10,26,54,.85)';
+    x.beginPath();x.roundRect(-lw/2,25,lw,15,7);x.fill();
+    x.fillStyle='#ffd166';x.fillText(lab,0,33);
+    x.restore();
+  }
+  for(const s of[...stones].sort((a,b)=>a.y-b.y)){
+    drawStone(s.x,s.y,s.who,s.rot,scoringStones.includes(s));
+    x.save();x.font='15px system-ui';x.textAlign='center';
+    if(s.shielded)x.fillText('🛡️',s.x+R-2,s.y-R+2);
+    if(s.glued)x.fillText('❄️',s.x-R+2,s.y-R+2);
+    if(s.magnet)x.fillText('🧲',s.x,s.y-R-6);
+    if(s.blast)x.fillText('💥',s.x,s.y-R-6);
+    x.restore();
+  }
+  drawSquad();
+
+  // 扫冰特效
+  const swept=stones.find(s=>sweepActive(s));
+  if(swept){
+    x.save();x.strokeStyle='rgba(255,160,20,.95)';x.lineWidth=3.5;x.lineCap='round';
+    for(let i=-1;i<=1;i++){
+      const off=Math.sin(performance.now()/40+i*2)*14;
+      x.beginPath();
+      x.moveTo(swept.x-25+off,swept.y-R-17+i*7);
+      x.lineTo(swept.x+25+off,swept.y-R-17+i*7);x.stroke();
+    }
+    x.fillStyle='#a35c00';x.font='bold 16px system-ui';x.textAlign='center';
+    x.fillText(t('hurryText'),swept.x,swept.y-R-32);
+    x.restore();
+    if(Math.random()<.65)particles.push({x:swept.x+(Math.random()-.5)*32,y:swept.y-R-8,
+      vx:(Math.random()-.5)*65,vy:-32-Math.random()*52,life:.35});
+  }
+  for(const p of particles){
+    if(p.confetti){
+      x.save();x.translate(p.x,p.y);x.rotate(p.rot||0);
+      x.globalAlpha=clamp(p.life,0,1);x.fillStyle=p.color;
+      x.fillRect(-3.4,-2,6.8,4);x.restore();
+    }else{
+      x.beginPath();x.arc(p.x,p.y,2.4,0,7);
+      x.fillStyle='rgba(255,205,80,'+clamp(p.life*1.8,0,1)+')';x.fill();
+    }
+  }
+  // 力度条（刻度随冰况移动，读冰可见）
+  if(phase==='aim'&&turn==='you'){
+    const bx=W/2-105,by=H-30,bw=210;
+    x.fillStyle='rgba(10,40,70,.22)';x.beginPath();x.roundRect(bx,by,bw,14,7);x.fill();
+    if(charging){
+      x.fillStyle=power>.82?'#d64550':power>.55?'#ff8a3c':'#ffb703';
+      x.beginPath();x.roundRect(bx,by,bw*power,14,7);x.fill();
+    }
+    x.font='10.5px system-ui';x.textAlign='center';
+    const marks=[[powerFor(house.x,house.y+house.r+36,.92),t('markGuard')],
+                 [powerFor(house.x,house.y,1.02),t('markButton')],
+                 [powerFor(house.x,house.y,1.3),t('markTakeout')]];
+    for(const[v,lab]of marks){
+      x.strokeStyle='rgba(18,58,94,.7)';x.lineWidth=1.6;
+      x.beginPath();x.moveTo(bx+bw*v,by-3);x.lineTo(bx+bw*v,by+17);x.stroke();
+      x.fillStyle='#123a5e';x.fillText(lab,bx+bw*v,by-7);
+    }
+    if(suggestedPower!=null){
+      x.fillStyle='#d64550';x.beginPath();
+      x.moveTo(bx+bw*suggestedPower,by-14);x.lineTo(bx+bw*suggestedPower-6,by-24);
+      x.lineTo(bx+bw*suggestedPower+6,by-24);x.closePath();x.fill();
+    }
+    if(charging){
+      const rph=((performance.now()-chargeStart)/900)%1;
+      const ry=by-38;
+      x.fillStyle='rgba(10,40,70,.3)';x.beginPath();x.roundRect(bx,ry,bw,11,6);x.fill();
+      x.fillStyle='rgba(55,214,122,.85)';
+      x.beginPath();x.roundRect(bx+bw*.36,ry,bw*.28,11,6);x.fill();
+      x.fillStyle='#d64550';x.beginPath();x.roundRect(bx+bw*rph-3,ry-3,6,17,3);x.fill();
+      x.fillStyle='#123a5e';x.font='bold 11px system-ui';
+      x.fillText('🎯 '+t('rhythmLab'),W/2,ry-6);
+    }
+    if(charging){x.fillStyle='#123a5e';x.font='bold 12px system-ui';
+      x.fillText(t('powerLabel',Math.round(power*100)),W/2,by-20)}
+  }
+  x.restore();
+  // 电视直播角标（屏幕空间）
+  x.save();
+  x.fillStyle='rgba(214,69,80,.95)';x.beginPath();x.roundRect(10,10,74,24,6);x.fill();
+  x.fillStyle='#fff';x.font='bold 13px system-ui';x.textAlign='center';
+  x.fillText('● LIVE',47,26);
+  x.fillStyle='rgba(10,26,54,.82)';x.beginPath();x.roundRect(W-158,10,148,24,6);x.fill();
+  x.fillStyle='#ffd166';x.font='bold 12.5px system-ui';
+  x.fillText(t('cornerIce',ice.icon,iceName(),endNum),W-84,26);
+  if(lastRock&&phase==='roll'){
+    x.fillStyle='rgba(10,8,36,.35)';x.fillRect(0,0,W,H);
+    x.fillStyle='#ffd166';x.font='bold 19px system-ui';
+    x.fillText(t('lastRockText'),W/2,58);
+  }
+  x.restore();
+}
+
+/* ---------- [11] 输入 ---------- */
+function pos(e){
+  const r=cv.getBoundingClientRect();
+  const sx=(e.clientX-r.left)*W/r.width,sy=(e.clientY-r.top)*H/r.height;
+  return{x:cam.x+(sx-W/2)/cam.z,y:cam.y+(sy-H/2)/cam.z};
+}
+cv.addEventListener('pointermove',e=>{aim=pos(e)});
+cv.addEventListener('pointerdown',e=>{
+  audioInit();if(AC&&AC.state==='suspended')AC.resume();
+  aim=pos(e);cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
+  if(phase==='roll'&&call.active)judgeCall();
+  if(phase==='aim'&&turn==='you'){charging=true;power=0;chargeStart=performance.now()}
+});
+window.addEventListener('pointerup',()=>{
+  if(!charging)return;charging=false;
+  if(phase!=='aim'||turn!=='you')return;
+  const ang=Math.atan2(aim.y-start.y,aim.x-start.x);
+  pendingSync=rhythmSyncAt(((performance.now()-chargeStart)/900)%1);
+  throwStone('you',ang,160+power*280,+$('spin').value/40);
+  say(t('released'));
+});
+const sweepBtn=$('sweep');
+function sweepDown(e){e.preventDefault();audioInit();sweeping=true;
+  if(phase==='roll'&&lastThrower==='you')captainSay(t('hurryCall'),1500)}
+function sweepUp(){if(sweeping&&phase==='roll'&&lastThrower==='you')captainSay(t('whoaCall'),1500);sweeping=false}
+sweepBtn.addEventListener('pointerdown',sweepDown);
+sweepBtn.addEventListener('pointerup',sweepUp);
+sweepBtn.addEventListener('pointerleave',sweepUp);
+sweepBtn.addEventListener('pointercancel',sweepUp);
+function bindSweepSide(id,set){
+  const el=$(id);
+  const dn=e=>{e.preventDefault();audioInit();set(true);sweeping=true;
+    if(phase==='roll'&&lastThrower==='you')captainSay(t('hurryCall'),1300)};
+  const up=()=>{set(false);sweeping=sweepL||sweepR||powerSweepT>0};
+  el.addEventListener('pointerdown',dn);
+  el.addEventListener('pointerup',up);
+  el.addEventListener('pointerleave',up);
+  el.addEventListener('pointercancel',up);
+}
+bindSweepSide('sweepL',v=>sweepL=v);
+bindSweepSide('sweepR',v=>sweepR=v);
+$('callBtn').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();judgeCall()});
+window.addEventListener('keydown',e=>{
+  audioInit();
+  if(e.code==='Space'){e.preventDefault();sweeping=true}
+  if(e.code==='KeyA'){sweepL=true;sweeping=true}
+  if(e.code==='KeyD'){sweepR=true;sweeping=true}
+  if(e.code==='KeyC')judgeCall();
+  if(e.code==='ArrowLeft'){if(phase==='roll'){sweepL=true;sweeping=true}else aim.x-=6}
+  if(e.code==='ArrowRight'){if(phase==='roll'){sweepR=true;sweeping=true}else aim.x+=6}
+  if(e.code==='ArrowUp')aim.y-=6;
+  if(e.code==='ArrowDown')aim.y+=6;
+});
+window.addEventListener('keyup',e=>{
+  if(e.code==='Space')sweeping=sweepL||sweepR;
+  if(e.code==='KeyA'||e.code==='ArrowLeft'){sweepL=false;sweeping=sweepR}
+  if(e.code==='KeyD'||e.code==='ArrowRight'){sweepR=false;sweeping=sweepL}
+});
+$('again').onclick=()=>startMatch(mode,oppIdx);
+$('powerSweepBtn').onclick=()=>{audioInit();usePowerSweep()};
+$('skipShotBtn').onclick=()=>{audioInit();useSkipShot()};
+$('diff').onchange=()=>{if(mode==='quick')say(t('diffChanged',$('diff').selectedOptions[0].text))};
+
+/* ---------- 主循环 ---------- */
+let last=performance.now();
+function canSweepCheck(){return phase==='roll'&&lastThrower==='you'&&stones.some(s=>s.moving)}
+function loop(now){
+  let dt=Math.min(.033,(now-last)/1000);last=now;
+  if(lastRock&&phase==='roll')dt*=.55;               // 最后一壶慢动作
+  if(charging)power=Math.min(1,power+dt*.8);
+  if(aiSweepT>0)aiSweepT-=dt;
+  if(powerSweepT>0)powerSweepT-=dt;
+  if(pantT>0)pantT-=dt;
+  if(call.boostT>0)call.boostT-=dt;
+  if(call.freezeT>0)call.freezeT-=dt;
+  if(crowdExcite>0)crowdExcite=Math.max(0,crowdExcite-dt*.55);
+  // 队长喊话时机：你的壶滑过中段时出现
+  if(phase==='roll'&&lastThrower==='you'&&!call.shown){
+    const mv=stones.find(v=>v.moving&&v.who==='you');
+    if(mv&&mv.y<452&&mv.y>house.y+40){
+      call.shown=true;call.active=true;call.pos=0;call.dir=1;
+      captainSay(t('hurryCall'),1600);
+    }
+  }
+  if(call.active){
+    call.pos+=call.dir*dt*1.15;
+    if(call.pos>=1){call.pos=1;call.dir=-1}
+    if(call.pos<=0){call.pos=0;call.dir=1}
+    const mv=stones.find(v=>v.moving&&v.who==='you');
+    if(!mv||mv.y<=house.y+30)call.active=false;
+  }
+  const cw=$('callWrap');
+  cw.className=call.active?'show':'';
+  if(call.active){
+    $('callLab').textContent=t('callLab');
+    $('callBtn').textContent=t('callBtn');
+    $('callNeedle').style.left='calc('+(call.pos*100)+'% - 3px)';
+  }
+  if(sweeping&&canSweepCheck()&&stamina<=15&&pantT<=0){captainSay(t('panting'),1800);pantT=6}
+  const canSweep=phase==='roll'&&lastThrower==='you'&&stones.some(s=>s.moving);
+  if(sweeping&&canSweep&&stamina>0)stamina=Math.max(0,stamina-42*dt);
+  else stamina=Math.min(100,stamina+15*dt);
+  if(stamina<=0)sweeping=false;
+  step(dt);
+  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.confetti?150:260)*dt;if(p.confetti){p.vx*=.985;p.rot+=p.vr*dt}p.life-=dt}
+  particles=particles.filter(p=>p.life>0);
+  updateCamera(dt);audioFrame(dt);
+  const st=$('stam');st.style.width=stamina+'%';st.className=stamina<28?'low':'';
+  sweepBtn.className=canSweep?(sweeping?'on':''):'off';
+  sweepBtn.textContent=canSweep?(stamina>0?(sweepL&&sweepR?t('sweepBoth'):t('sweepHold')):t('sweepTired'))
+    :(phase==='roll'?t('sweepOpp'):t('sweepIdle'));
+  const sl=$('sweepL'),sr=$('sweepR');
+  sl.className=canSweep?(sweepL?'on':''):'off';
+  sr.className=canSweep?(sweepR?'on':''):'off';
+  sl.textContent=t('sweepLeft');sr.textContent=t('sweepRight');
+  updateSkillUI();draw();requestAnimationFrame(loop);
+}
+
+
+/* ---------- [0b] 语言切换：默认英文，菜单+控制栏按钮，即时生效 ---------- */
+function toggleLang(){
+  lang=lang==='en'?'zh':'en';
+  try{localStorage.setItem('iceLanternLang',lang)}catch(e){}
+  applyLang();
+}
+function applyLang(){
+  document.documentElement.lang=lang==='en'?'en':'zh-CN';
+  document.title=t('docTitle');
+  document.body.classList.toggle('en',lang==='en');
+  $('titleH1').textContent=t('title');
+  $('subLine').innerHTML=t('sub');
+  for(let i=0;i<3;i++)$('thE'+i).textContent=t('endN',i+1);
+  $('thTotal').textContent=t('total');
+  $('spinL').textContent=t('spinL');$('spinR').textContent=t('spinR');
+  $('diffLab').textContent=t('diffLab');
+  const opts=$('diff').options;
+  opts[0].text=t('diffEasy');opts[1].text=t('diffNormal');opts[2].text=t('diffHard');
+  $('muteBtn').textContent=muted?t('soundOff'):t('soundOn');
+  $('again').textContent=t('newMatch');
+  $('langBtn').textContent=t('langBtn');
+  $('help').innerHTML=t('help')+t('helpItems');
+  $('icePill').textContent=t('icePill',ice.icon,iceName(),ice.friction);
+  if(phase==='menu'){say(t('msgDefault'));showMenu()}else hud();
+}
+$('langBtn').onclick=toggleLang;
+
+/* ---------- 开场菜单 ---------- */
+function menuStones(){
+  stones=[
+    {id:++stoneId,x:house.x-16,y:house.y+8,vx:0,vy:0,spin:0,who:'you',moving:false,rot:.5},
+    {id:++stoneId,x:house.x+30,y:house.y-22,vx:0,vy:0,spin:0,who:'ai',moving:false,rot:2.1},
+    {id:++stoneId,x:house.x+4,y:house.y+house.r+38,vx:0,vy:0,spin:0,who:'ai',moving:false,rot:1.2},
+    {id:++stoneId,x:house.x-54,y:house.y+46,vx:0,vy:0,spin:0,who:'you',moving:false,rot:4.0},
+    {id:++stoneId,x:house.x+58,y:house.y+58,vx:0,vy:0,spin:0,who:'you',moving:false,rot:5.2},
+  ];
+}
+function showMenu(){
+  phase='menu';menuStones();
+  const next=OPPONENTS[Math.min(unlocked,2)];
+  showCard('<h2>'+t('menuTitle')+'</h2>'+
+    '<p>'+t('menuBody')+'</p>'+
+    rosterHTML()+itemLegendHTML()+
+    '<p class="tprog">'+t('menuProg','●'.repeat(unlocked)+'○'.repeat(3-unlocked),
+    (unlocked>=3?t('menuChampion'):t('menuNext',next.icon,oppName(next))))+'</p>'+
+    '<div class="row"><button class="act" id="btnQuick">'+t('btnQuick')+'</button>'+
+    '<button class="act" id="btnTourney">'+t('btnTourney')+'</button>'+
+    '<button class="act alt" id="btnLang">'+t('langBtn')+'</button></div>'+
+    '<p style="font-size:12.5px;opacity:.85">'+t('menuFoot')+'</p>');
+  $('btnQuick').onclick=()=>{audioInit();startMatch('quick')};
+  $('btnTourney').onclick=()=>{audioInit();startMatch('tourney',Math.min(unlocked,2))};
+  $('btnLang').onclick=toggleLang;
+  hud();
+}
+applyLang();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
